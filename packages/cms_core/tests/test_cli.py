@@ -1,0 +1,203 @@
+from pathlib import Path
+
+import pytest
+import yaml
+from cms_core.cli import app, format_finding, summarize
+from cms_core.lint import Finding, Severity
+from typer.testing import CliRunner
+
+EXAMPLES = Path(__file__).resolve().parents[3] / "examples" / "bios700"
+CORE = str(EXAMPLES / "core.yaml")
+GOOD = str(EXAMPLES / "overlay-001.yaml")
+BAD = str(EXAMPLES / "overlay-bad.yaml")
+RUNNER = CliRunner()
+
+
+def test_schema_export(tmp_path: Path) -> None:
+    # given
+    out_dir = tmp_path / "schemas"
+
+    # when
+    result = RUNNER.invoke(app, ["schema", "export", str(out_dir)])
+    again = RUNNER.invoke(app, ["schema", "export", str(out_dir)])
+
+    # then
+    assert result.exit_code == 0
+    assert again.exit_code == 0
+    assert again.stdout == result.stdout
+    assert [str(out_dir / name) for name in sorted(p.name for p in out_dir.iterdir())] == (
+        result.stdout.split()
+    )
+    assert sorted(path.name for path in out_dir.iterdir()) == [
+        "core-package.schema.json",
+        "section-overlay.schema.json",
+    ]
+
+
+def wrong_version_overlay(tmp_path: Path) -> str:
+    text = Path(GOOD).read_text(encoding="utf-8").replace('"2027.1"', '"1999.1"')
+    path = tmp_path / "wrong-version.yaml"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize(
+    ("overlay_kind", "expected_exit"),
+    [
+        pytest.param("valid", 0, id="valid-section"),
+        pytest.param("missing", 2, id="missing-overlay"),
+        pytest.param("wrong-version", 2, id="merge-error"),
+    ],
+)
+def test_merge(overlay_kind: str, expected_exit: int, tmp_path: Path) -> None:
+    # given
+    overlays = {
+        "valid": GOOD,
+        "missing": str(EXAMPLES / "missing.yaml"),
+        "wrong-version": wrong_version_overlay(tmp_path),
+    }
+    arguments = ["merge", CORE, overlays[overlay_kind]]
+    out = tmp_path / "new" / "folder" / "plan.yaml"
+
+    # when
+    printed = RUNNER.invoke(app, arguments)
+    written = RUNNER.invoke(app, [*arguments, "--out", str(out)])
+
+    # then
+    succeeded = expected_exit == 0
+    assert printed.exit_code == expected_exit
+    assert written.exit_code == expected_exit
+    assert out.exists() is succeeded
+    assert bool(printed.stdout) is succeeded
+    assert bool(printed.stderr) is not succeeded
+    assert written.stdout == ""
+    if succeeded:
+        assert "weeks" in yaml.safe_load(printed.stdout)
+        assert yaml.safe_load(out.read_text(encoding="utf-8")) == yaml.safe_load(printed.stdout)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected_exit", "expected_in_output", "expected_in_error"),
+    [
+        pytest.param(
+            [CORE, GOOD],
+            0,
+            ["0 errors, 0 warnings, 1 info", "info accreditation_artifacts A07:"],
+            [],
+            id="valid-section",
+        ),
+        pytest.param(
+            [CORE, BAD],
+            1,
+            [
+                "error completeness M11:",
+                "error placement M03:",
+                "error cross_course LO04:",
+                "error weights : assessment weights add up to 1.200",
+                "4 errors, 0 warnings, 1 info",
+            ],
+            [],
+            id="broken-section",
+        ),
+        pytest.param(
+            [CORE, str(EXAMPLES / "missing.yaml")], 2, [], ["missing.yaml"], id="missing"
+        ),
+        pytest.param(
+            [CORE, GOOD, "--related", str(EXAMPLES / "missing.yaml")],
+            2,
+            [],
+            ["missing.yaml"],
+            id="missing-related",
+        ),
+        pytest.param(
+            [CORE, "WRONG"],
+            2,
+            [],
+            ["1999.1"],
+            id="merge-error",
+        ),
+        pytest.param(
+            [CORE, GOOD, "--related", CORE, "--related", CORE],
+            0,
+            ["0 errors"],
+            [],
+            id="related-twice",
+        ),
+        pytest.param(
+            [str(EXAMPLES / "overlay-001.yaml"), GOOD],
+            2,
+            [],
+            ["overlay-001.yaml"],
+            id="overlay-given-as-core",
+        ),
+    ],
+)
+def test_lint(
+    arguments: list[str],
+    expected_exit: int,
+    expected_in_output: list[str],
+    expected_in_error: list[str],
+    tmp_path: Path,
+) -> None:
+    # given
+    command = ["lint", *arguments]
+    if "WRONG" in command:
+        command[command.index("WRONG")] = wrong_version_overlay(tmp_path)
+
+    # when
+    result = RUNNER.invoke(app, command)
+
+    # then
+    assert result.exit_code == expected_exit
+    assert all(text in result.stdout for text in expected_in_output)
+    assert all(text in result.stderr for text in expected_in_error)
+    if expected_exit == 2:
+        assert result.stdout == ""
+
+
+def finding(severity: Severity, item_id: str | None) -> Finding:
+    return Finding(rule="rule", severity=severity, item_id=item_id, message="text")
+
+
+@pytest.mark.parametrize(
+    ("found", "expected"),
+    [
+        pytest.param(finding(Severity.ERROR, "A01"), "error rule A01: text", id="with-id"),
+        pytest.param(finding(Severity.WARNING, None), "warning rule : text", id="without-id"),
+        pytest.param(finding(Severity.INFO, "M01"), "info rule M01: text", id="info"),
+    ],
+)
+def test_format_finding(found: Finding, expected: str) -> None:
+    # given
+    # when
+    line = format_finding(found)
+
+    # then
+    assert line == expected
+
+
+@pytest.mark.parametrize(
+    ("findings", "expected"),
+    [
+        pytest.param([], "0 errors, 0 warnings, 0 info", id="empty"),
+        pytest.param(
+            [
+                finding(Severity.ERROR, "A"),
+                finding(Severity.ERROR, None),
+                finding(Severity.WARNING, "B"),
+                finding(Severity.INFO, "C"),
+                finding(Severity.INFO, "D"),
+                finding(Severity.INFO, "E"),
+            ],
+            "2 errors, 1 warnings, 3 info",
+            id="mixed",
+        ),
+    ],
+)
+def test_summarize(findings: list[Finding], expected: str) -> None:
+    # given
+    # when
+    line = summarize(findings)
+
+    # then
+    assert line == expected
