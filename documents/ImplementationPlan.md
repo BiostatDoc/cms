@@ -136,6 +136,7 @@ Every core item has a stable `id`. Overlays refer to core items only by `id`.
 
 ```yaml
 schema_version: 1
+version: "2027.1"
 course:
   code: BIOS 700
   title: Introduction to Biostatistics
@@ -192,6 +193,7 @@ cross_course_rules:
 Validation rules (enforced by the models):
 
 - Ids are unique across `learning_outcomes`, `materials`, `assessments` and `rubrics`.
+- Versions are strings. Quote them in YAML (`"2027.1"`), because an unquoted `2027.1` is read as a number.
 - Every reference (`learning_outcomes`, `rubric`, `after`, `item`) points to an existing id.
 - `placement`: `1 <= earliest_week <= latest_week <= course.weeks`.
 - Rubric levels: `min <= max`; ranges do not overlap; for `percentage*` types values lie in
@@ -205,7 +207,7 @@ Validation rules (enforced by the models):
 ```yaml
 schema_version: 1
 core: BIOS 700
-core_version: 2027.1
+core_version: "2027.1"
 section: BIOS700-001
 term: 2027-spring
 instructor: jdoe                  # user id, not a name
