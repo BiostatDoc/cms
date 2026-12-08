@@ -1,0 +1,254 @@
+schema_version: 1
+version: "2027.1"
+course:
+  code: BIOS 700
+  title: Introduction to Biostatistics
+  credit_hours: 3
+  weeks: 15
+  programs: [MPH-BIOS]
+learning_outcomes:
+  - id: LO01
+    name: Data classification
+    text: >-
+      Identify variable types and measurement scales (nominal, ordinal, discrete,
+      continuous).
+  - id: LO02
+    name: Data summarization
+    text: >-
+      Calculate appropriate summary statistics and build appropriate tables and
+      visualizations.
+  - id: LO03
+    name: Probability and distributions
+    text: >-
+      Explain random variables, probability models, and common discrete/continuous
+      distributions used in health sciences.
+  - id: LO04
+    name: Statistical inference
+    text: >-
+      Construct and interpret confidence intervals and perform hypothesis tests to
+      generalize from samples to populations.
+    accreditor_refs:
+      - accreditor: CEPH
+        ref: "D2.x"
+  - id: LO05
+    name: Test selection
+    text: >-
+      Select and run appropriate methods (such as t-tests, chi-square tests, linear
+      regression, logistic regression) based on the research question and data
+      structure.
+  - id: LO06
+    name: Software and reproducible analysis
+    text: >-
+      Write statistical software code to manage data, execute analyses, and verify
+      model assumptions using methods to ensure reproducibility.
+  - id: LO07
+    name: Scientific communication
+    text: >-
+      Interpret statistical output accurately, evaluate biostatistical claims, and
+      write technically sound scientific reports.
+    accreditor_refs:
+      - accreditor: CEPH
+        ref: "D2.x"
+materials:
+  - id: M01
+    title: Variables and measurement scales
+    kind: lecture
+    path: materials/week01-variables.pdf
+    learning_outcomes: [LO01]
+    placement: {earliest_week: 1, latest_week: 2}
+  - id: M02
+    title: Tables and graphs
+    kind: lecture
+    path: materials/week01-tables-graphs.pdf
+    learning_outcomes: [LO02]
+    placement: {earliest_week: 1, latest_week: 3}
+  - id: M03
+    title: Summary statistics
+    kind: lecture
+    path: materials/week02-summaries.pdf
+    learning_outcomes: [LO02]
+    placement: {earliest_week: 2, latest_week: 4}
+  - id: M04
+    title: Probability rules
+    kind: lecture
+    path: materials/week04-probability.pdf
+    learning_outcomes: [LO03]
+    placement: {earliest_week: 3, latest_week: 5}
+  - id: M05
+    title: Common distributions
+    kind: lecture
+    path: materials/week05-distributions.pdf
+    learning_outcomes: [LO03]
+    placement: {earliest_week: 4, latest_week: 6}
+  - id: M06
+    title: Sampling and confidence intervals
+    kind: lecture
+    path: materials/week05-confidence-intervals.pdf
+    learning_outcomes: [LO04]
+    placement: {earliest_week: 4, latest_week: 7}
+  - id: M07
+    title: Hypothesis testing
+    kind: lecture
+    path: materials/week06-hypothesis-tests.pdf
+    learning_outcomes: [LO04]
+    placement: {earliest_week: 5, latest_week: 8}
+  - id: M08
+    title: Choosing a test
+    kind: lecture
+    path: materials/week08-choosing-a-test.pdf
+    learning_outcomes: [LO05]
+    placement: {earliest_week: 8, latest_week: 11}
+  - id: M09
+    title: Linear and logistic regression
+    kind: lecture
+    path: materials/week10-regression.pdf
+    learning_outcomes: [LO05]
+    placement: {earliest_week: 10, latest_week: 13}
+  - id: M10
+    title: Getting started with R
+    kind: video
+    learning_outcomes: [LO06]
+    locked: false
+    placement: {earliest_week: 1, latest_week: 3}
+  - id: M11
+    title: Reproducible analysis with Quarto
+    kind: reading
+    path: materials/week09-reproducible-analysis.pdf
+    learning_outcomes: [LO06]
+    placement: {earliest_week: 6, latest_week: 9}
+  - id: M12
+    title: Reading statistical output
+    kind: reading
+    path: materials/week12-reading-output.pdf
+    learning_outcomes: [LO07]
+    placement: {earliest_week: 12, latest_week: 14}
+  - id: M13
+    title: Writing a scientific report
+    kind: reading
+    path: materials/week13-writing-reports.pdf
+    learning_outcomes: [LO07]
+    placement: {earliest_week: 13, latest_week: 15}
+  - id: M14
+    title: Practice data set of clinic visits
+    kind: dataset
+    path: materials/clinic-visits.csv
+    learning_outcomes: [LO02, LO06]
+    locked: false
+    placement: {earliest_week: 1, latest_week: 4}
+assessments:
+  - id: A01
+    title: Homework 1, describing data
+    kind: assignment
+    learning_outcomes: [LO01, LO02]
+    rubric: R01
+    weight: 0.08
+    placement: {earliest_week: 2, latest_week: 3, after: [M01, M02]}
+  - id: A02
+    title: Homework 2, probability
+    kind: assignment
+    learning_outcomes: [LO03]
+    rubric: R01
+    weight: 0.08
+    placement: {earliest_week: 5, latest_week: 7, after: [M05]}
+  - id: A03
+    title: Homework 3, confidence intervals
+    kind: assignment
+    learning_outcomes: [LO04]
+    rubric: R01
+    weight: 0.08
+    placement: {earliest_week: 7, latest_week: 9, after: [M06]}
+  - id: A04
+    title: Homework 4, choosing a test
+    kind: assignment
+    learning_outcomes: [LO05]
+    rubric: R01
+    weight: 0.08
+    placement: {earliest_week: 9, latest_week: 11, after: [M08]}
+  - id: A05
+    title: Homework 5, regression
+    kind: assignment
+    learning_outcomes: [LO05, LO06]
+    rubric: R01
+    weight: 0.08
+    placement: {earliest_week: 11, latest_week: 13, after: [M09]}
+  - id: A06
+    title: Midterm exam
+    kind: exam
+    learning_outcomes: [LO01, LO02, LO03]
+    rubric: R02
+    weight: 0.25
+    placement: {earliest_week: 7, latest_week: 9, after: [M05]}
+  - id: A07
+    title: Final project report
+    kind: project
+    learning_outcomes: [LO04, LO05, LO06, LO07]
+    rubric: R03
+    weight: 0.35
+    accreditation_artifact: true
+    placement: {earliest_week: 14, latest_week: 15, after: [A04]}
+rubrics:
+  - id: R01
+    title: Homework scoring
+    type: points_range
+    criteria:
+      - id: C01
+        name: Correct method
+        alignment: Supports the learning outcomes listed on each homework
+        levels:
+          excellent: {description: Method is correct and well justified, min: 9, max: 10}
+          satisfactory: {description: Method is correct with minor gaps, min: 7, max: 8}
+          unsatisfactory: {description: Method is partly correct, min: 4, max: 6}
+          poor: {description: Method is missing or incorrect, min: 0, max: 3}
+      - id: C02
+        name: Clear interpretation
+        alignment: Supports LO07
+        levels:
+          excellent: {description: Results are explained clearly and correctly, min: 9, max: 10}
+          satisfactory: {description: Results are mostly explained, min: 7, max: 8}
+          unsatisfactory: {description: Explanation is unclear, min: 4, max: 6}
+          poor: {description: No explanation is given, min: 0, max: 3}
+  - id: R02
+    title: Exam scoring
+    type: percentage_range
+    criteria:
+      - id: C01
+        name: Accuracy of answers
+        alignment: Supports LO01, LO02 and LO03
+        levels:
+          excellent: {description: Nearly all answers are correct, min: 90, max: 100}
+          satisfactory: {description: Most answers are correct, min: 70, max: 89}
+          unsatisfactory: {description: Some answers are correct, min: 50, max: 69}
+          poor: {description: Few answers are correct, min: 0, max: 49}
+  - id: R03
+    title: Final project review
+    type: no_points
+    criteria:
+      - id: C01
+        name: Analysis and reproducibility
+        alignment: Supports LO04, LO05 and LO06
+        levels:
+          excellent:
+            description: The analysis is correct and anyone can rerun it from the files
+          satisfactory:
+            description: The analysis is correct but rerunning it needs small fixes
+          unsatisfactory:
+            description: The analysis has errors or cannot be rerun without help
+          poor:
+            description: The analysis is incomplete
+      - id: C02
+        name: Scientific writing
+        alignment: Supports LO07
+        levels:
+          excellent:
+            description: The report is accurate, clear and technically sound
+          satisfactory:
+            description: The report is accurate with some unclear passages
+          unsatisfactory:
+            description: The report has errors or is hard to follow
+          poor:
+            description: The report is missing key parts
+cross_course_rules:
+  - id: X01
+    description: Inference is introduced early enough for the co-requisite lab
+    item: LO04
+    by_week: 5

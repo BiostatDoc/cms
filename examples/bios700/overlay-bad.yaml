@@ -1,0 +1,39 @@
+schema_version: 1
+core: BIOS 700
+core_version: "2027.1"
+section: BIOS700-002
+term: 2027-fall
+instructors: [jdoe01]
+schedule:
+  - week: 1
+    items: [M01, M02, M10, M14]
+  - week: 3
+    items: [A01]
+  - week: 4
+    items: [M04]
+  - week: 5
+    items: [M05]
+  - week: 6
+    items: [M06, M07, M03]
+  - week: 7
+    items: [A02]
+  - week: 8
+    items: [M08, A06]
+  - week: 9
+    items: [A03]
+  - week: 10
+    items: [M09, A04]
+  - week: 11
+    items: [A05]
+  - week: 12
+    items: [M12]
+  - week: 13
+    items: [M13]
+  - week: 14
+    items: [A07]
+custom_assessments:
+  - id: UA01
+    title: Extra credit quiz
+    kind: quiz
+    week: 12
+    weight: 0.2
