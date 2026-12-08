@@ -15,6 +15,7 @@ def _applicable(
     others = [
         (package.course.code, rule)
         for package in related
+        if package.course.code != code
         for rule in package.cross_course_rules
         if rule.course == code
     ]
@@ -27,11 +28,18 @@ def _week_of(plan: SectionPlan, core: CorePackage, item: str) -> int | None:
     return plan.week_of(item)
 
 
-def _problem(rule: CrossCourseRule, week: int | None) -> str | None:
+def _label(core: CorePackage, item: str) -> str:
+    for outcome in core.learning_outcomes:
+        if outcome.id == item:
+            return f"{item} ({outcome.name}): first linked item"
+    return item
+
+
+def _problem(core: CorePackage, rule: CrossCourseRule, week: int | None) -> str | None:
     if week is None:
         return f"{rule.item} is not in the section plan"
     if week > rule.by_week:
-        return f"{rule.item} is in week {week}, after week {rule.by_week}"
+        return f"{_label(core, rule.item)} is in week {week}, after week {rule.by_week}"
     return None
 
 
@@ -42,7 +50,7 @@ def check_cross_course(
 ) -> list[Finding]:
     findings = []
     for source, rule in _applicable(core, related):
-        problem = _problem(rule, _week_of(plan, core, rule.item))
+        problem = _problem(core, rule, _week_of(plan, core, rule.item))
         if problem is not None:
             findings.append(
                 Finding(

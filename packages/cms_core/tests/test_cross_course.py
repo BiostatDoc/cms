@@ -39,6 +39,17 @@ def late(source: str, rule_id: str, item: str, week: int, by_week: int) -> Findi
     )
 
 
+def late_outcome(source: str, rule_id: str, outcome: str, week: int, by_week: int) -> Finding:
+    name = {"LO01": "Data classification", "LO02": "Data summarization"}[outcome]
+    return Finding(
+        rule="cross_course",
+        severity=Severity.ERROR,
+        item_id=outcome,
+        message=f"{source} rule {rule_id} (Needed early): {outcome} ({name}): "
+        f"first linked item is in week {week}, after week {by_week}",
+    )
+
+
 def unplaced(source: str, rule_id: str, item: str, description: str = "Needed early") -> Finding:
     return Finding(
         rule="cross_course",
@@ -68,8 +79,8 @@ STANDARD = [week_entry(1, ["M01"]), week_entry(2, ["A01"])]
                     rule="cross_course",
                     severity=Severity.ERROR,
                     item_id="LO01",
-                    message="BIOS 700 rule X01 (Inference by week 5): LO01 is in week 6, "
-                    "after week 5",
+                    message="BIOS 700 rule X01 (Inference by week 5): LO01 (Data classification): "
+                    "first linked item is in week 6, after week 5",
                 )
             ],
             id="own-rule-late",
@@ -99,7 +110,7 @@ STANDARD = [week_entry(1, ["M01"]), week_entry(2, ["A01"])]
             own_rules([rule("LO01", 1, "BIOS 700", "X01")]),
             [week_entry(2, ["M01"])],
             [],
-            [late("BIOS 700", "X01", "LO01", 2, 1)],
+            [late_outcome("BIOS 700", "X01", "LO01", 2, 1)],
             id="own-rule-naming-this-course",
         ),
         pytest.param(
@@ -136,6 +147,38 @@ STANDARD = [week_entry(1, ["M01"]), week_entry(2, ["A01"])]
             [],
             [unplaced("BIOS 700", "X01", "LO01", "Inference by week 5")],
             id="item-not-placed",
+        ),
+        pytest.param(
+            (),
+            [week_entry(6, ["M01", "A01"])],
+            [CorePackage.model_validate(package_data())],
+            [
+                Finding(
+                    rule="cross_course",
+                    severity=Severity.ERROR,
+                    item_id="LO01",
+                    message="BIOS 700 rule X01 (Inference by week 5): LO01 (Data classification): "
+                    "first linked item is in week 6, after week 5",
+                )
+            ],
+            id="related-package-with-the-core-course-code-skipped",
+        ),
+        pytest.param(
+            own_rules([rule("A01", 1, None, "X01")]),
+            STANDARD,
+            [related_package("BIOS 700", [rule("A01", 1, "BIOS 700", "X05")])],
+            [late("BIOS 700", "X01", "A01", 2, 1)],
+            id="same-course-related-rules-not-reported-twice",
+        ),
+        pytest.param(
+            (),
+            STANDARD,
+            [
+                related_package("BIOS 700", [rule("A01", 1, "BIOS 700", "X05")]),
+                related_package("BIOS 701", [rule("A01", 1, "BIOS 700")]),
+            ],
+            [late("BIOS 701", "X02", "A01", 2, 1)],
+            id="only-the-other-course-related-package-applies",
         ),
         pytest.param(
             (),
