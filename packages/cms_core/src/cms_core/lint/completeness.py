@@ -28,14 +28,16 @@ def _missing(plan: SectionPlan, core: CorePackage) -> list[Finding]:
 def _duplicated(plan: SectionPlan, core: CorePackage) -> list[Finding]:
     findings = []
     for item in [*core.materials, *core.assessments]:
-        count = plan.occurrences(item.id)
+        weeks = sorted(week for week, planned in plan.all_items() if planned.id == item.id)
+        count = len(weeks)
         if count > 1:
             findings.append(
                 Finding(
                     rule=RULE,
                     severity=Severity.ERROR,
                     item_id=item.id,
-                    message=f"{item.id} appears {count} times in the section plan",
+                    message=f"{item.id} ({item.title}) appears {count} times "
+                    f"(weeks {', '.join(map(str, weeks))}); it should appear once",
                 )
             )
     return findings
@@ -47,7 +49,8 @@ def _uncovered(plan: SectionPlan, core: CorePackage) -> list[Finding]:
             rule=RULE,
             severity=Severity.ERROR,
             item_id=outcome.id,
-            message=f"learning outcome {outcome.id} has no linked item in the section plan",
+            message=f"learning outcome {outcome.id} ({outcome.name}) "
+            "has no linked item in the section plan",
         )
         for outcome in core.learning_outcomes
         if plan.lo_first_week(outcome.id) is None
