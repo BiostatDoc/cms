@@ -165,19 +165,30 @@ def test_load_overlay(file_name: str, section: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("file_name", "expected_error_rules", "expected_weights"),
+    ("file_name", "expected_findings", "expected_weights"),
     [
-        pytest.param("overlay-001.yaml", [], 1.0, id="valid-section"),
+        pytest.param(
+            "overlay-001.yaml",
+            [("info", "accreditation_artifacts", "A07")],
+            1.0,
+            id="valid-section",
+        ),
         pytest.param(
             "overlay-bad.yaml",
-            ["completeness", "cross_course", "placement"],
+            [
+                ("error", "completeness", "M11"),
+                ("error", "cross_course", "LO04"),
+                ("error", "placement", "M03"),
+                ("error", "weights", ""),
+                ("info", "accreditation_artifacts", "A07"),
+            ],
             1.2,
             id="deliberately-broken-section",
         ),
     ],
 )
 def test_example_overlays_follow_the_rules(
-    file_name: str, expected_error_rules: list[str], expected_weights: float
+    file_name: str, expected_findings: list[tuple[str, str, str]], expected_weights: float
 ) -> None:
     # given
     core = load_core(EXAMPLES / "core.yaml")
@@ -188,12 +199,8 @@ def test_example_overlays_follow_the_rules(
     findings = lint(plan, core)
 
     # then
-    error_rules = sorted(
-        {found.rule for found in findings if found.severity.value == "error"} - {"weights"}
-    )
     total = sum(item.weight for _, item in plan.all_items() if item.category == "assessment")
-    assert error_rules == expected_error_rules
+    summary = [(found.severity.value, found.rule, found.item_id or "") for found in findings]
+    assert sorted(summary) == expected_findings
+    assert has_errors(findings) is any(kind == "error" for kind, _, _ in expected_findings)
     assert round(total, 6) == expected_weights
-    assert has_errors([found for found in findings if found.rule != "weights"]) is bool(
-        expected_error_rules
-    )
