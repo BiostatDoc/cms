@@ -14,12 +14,28 @@ def make(severity: Severity, item_id: str | None, message: str) -> Finding:
     return Finding(rule="test", severity=severity, item_id=item_id, message=message)
 
 
+LINKED = (("materials", 0, "learning_outcomes"), ["LO01", "LO02"])
+RELATED_RULE = {
+    "id": "X09",
+    "description": "Needed early",
+    "course": "BIOS 700",
+    "item": "A01",
+    "by_week": 1,
+}
+
+
+def related_package() -> CorePackage:
+    changes = ((("course", "code"), "BIOS 701"), (("cross_course_rules",), [RELATED_RULE]))
+    return CorePackage.model_validate(with_changes(package_data(), changes))
+
+
 @pytest.mark.parametrize(
-    ("core_changes", "overlay_changes", "expected"),
+    ("core_changes", "overlay_changes", "related", "expected"),
     [
         pytest.param(
             ((("materials", 0, "learning_outcomes"), ["LO01", "LO02"]),),
             (),
+            [],
             [],
             id="clean-plan",
         ),
@@ -29,26 +45,44 @@ def make(severity: Severity, item_id: str | None, message: str) -> Finding:
                 (("assessments", 0, "locked"), False),
             ),
             ((("schedule",), [week_entry(1, ["M01"])]),),
+            [],
             [("warning", "A01")],
             id="warning-only",
         ),
         pytest.param(
             (),
             ((("schedule",), [week_entry(1, ["M01", "M01"])]),),
+            [],
             [("error", "A01"), ("error", "LO02"), ("error", "M01")],
             id="errors-sorted-by-item-id",
         ),
         pytest.param(
             ((("assessments", 0, "locked"), False),),
             ((("schedule",), [week_entry(1, ["M01"])]),),
+            [],
             [("error", "LO02"), ("warning", "A01")],
             id="errors-before-warnings",
+        ),
+        pytest.param(
+            (LINKED,),
+            ((("schedule",), [week_entry(1, ["M01", "A01"])]),),
+            [],
+            [("error", "A01")],
+            id="placement-rule-runs",
+        ),
+        pytest.param(
+            (LINKED,),
+            (),
+            [related_package()],
+            [("error", "A01")],
+            id="cross-course-rule-from-related-package-runs",
         ),
     ],
 )
 def test_lint(
     core_changes: tuple[tuple[tuple[object, ...], object], ...],
     overlay_changes: tuple[tuple[tuple[object, ...], object], ...],
+    related: list[CorePackage],
     expected: list[tuple[str, str]],
 ) -> None:
     # given
@@ -57,7 +91,7 @@ def test_lint(
     plan = merge(core, overlay)
 
     # when
-    findings = lint(plan, core)
+    findings = lint(plan, core, related)
 
     # then
     assert [(found.severity.value, found.item_id) for found in findings] == expected
