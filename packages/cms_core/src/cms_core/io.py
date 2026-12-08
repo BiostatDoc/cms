@@ -72,11 +72,14 @@ def load_overlay(path: Path) -> SectionOverlay:
     return _load(path, SectionOverlay)
 
 
-def save_yaml(model: BaseModel, path: Path) -> None:
+def dump_yaml(model: BaseModel) -> str:
     data = model.model_dump(mode="json", exclude_defaults=True)
-    text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+
+
+def save_yaml(model: BaseModel, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(dump_yaml(model), encoding="utf-8")
 
 
 def export_json_schema(out_dir: Path) -> list[Path]:
