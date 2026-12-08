@@ -7,6 +7,7 @@ from cms_core.ids import CustomAssessmentId, CustomItemId
 from cms_core.paths import RelativePath
 from cms_core.patterns import CourseCode, Term
 from cms_core.schema import AssessmentKind, MaterialKind, SchemaModel
+from cms_core.usernames import Username
 
 
 class CustomItem(SchemaModel):
@@ -36,7 +37,7 @@ class SectionOverlay(SchemaModel):
     core_version: str
     section: str
     term: Term
-    instructors: list[str] = Field(min_length=1)
+    instructors: list[Username] = Field(min_length=1)
     schedule: list[WeekEntry] = []
     custom_assessments: list[CustomAssessment] = []
 
