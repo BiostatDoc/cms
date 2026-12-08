@@ -69,7 +69,8 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                 finding(
                     "LO02",
                     Severity.ERROR,
-                    "learning outcome LO02 has no linked item in the section plan",
+                    "learning outcome LO02 (Data summarization) "
+                    "has no linked item in the section plan",
                 ),
             ],
             id="missing-locked-material",
@@ -101,19 +102,52 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
         pytest.param(
             COMPLETE_CORE,
             ((("schedule",), [week_entry(1, ["M01"]), week_entry(2, ["A01", "M01"])]),),
-            [finding("M01", Severity.ERROR, "M01 appears 2 times in the section plan")],
+            [
+                finding(
+                    "M01",
+                    Severity.ERROR,
+                    "M01 (Variables and measurement) appears 2 times (weeks 1, 2); "
+                    "it should appear once",
+                )
+            ],
             id="duplicate-in-two-weeks",
+        ),
+        pytest.param(
+            COMPLETE_CORE,
+            ((("schedule",), [week_entry(5, ["M01"]), week_entry(2, ["A01", "M01"])]),),
+            [
+                finding(
+                    "M01",
+                    Severity.ERROR,
+                    "M01 (Variables and measurement) appears 2 times (weeks 2, 5); "
+                    "it should appear once",
+                )
+            ],
+            id="duplicate-weeks-are-sorted",
         ),
         pytest.param(
             UNLOCKED_ASSESSMENT,
             ((("schedule",), [week_entry(1, ["M01"]), week_entry(2, ["A01", "A01"])]),),
-            [finding("A01", Severity.ERROR, "A01 appears 2 times in the section plan")],
+            [
+                finding(
+                    "A01",
+                    Severity.ERROR,
+                    "A01 (Homework 1) appears 2 times (weeks 2, 2); it should appear once",
+                )
+            ],
             id="duplicate-unlocked-item-is-still-an-error",
         ),
         pytest.param(
             COMPLETE_CORE,
             ((("schedule",), [week_entry(1, ["M01", "M01", "M01"]), week_entry(2, ["A01"])]),),
-            [finding("M01", Severity.ERROR, "M01 appears 3 times in the section plan")],
+            [
+                finding(
+                    "M01",
+                    Severity.ERROR,
+                    "M01 (Variables and measurement) appears 3 times (weeks 1, 1, 1); "
+                    "it should appear once",
+                )
+            ],
             id="triplicate-is-one-finding",
         ),
         pytest.param(
@@ -123,7 +157,8 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                 finding(
                     "LO02",
                     Severity.ERROR,
-                    "learning outcome LO02 has no linked item in the section plan",
+                    "learning outcome LO02 (Data summarization) "
+                    "has no linked item in the section plan",
                 )
             ],
             id="outcome-with-no-linked-item",
@@ -140,7 +175,8 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                 finding(
                     "LO02",
                     Severity.ERROR,
-                    "learning outcome LO02 has no linked item in the section plan",
+                    "learning outcome LO02 (Data summarization) "
+                    "has no linked item in the section plan",
                 ),
             ],
             id="outcome-only-linked-by-missing-item",
@@ -162,12 +198,14 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                 finding(
                     "LO01",
                     Severity.ERROR,
-                    "learning outcome LO01 has no linked item in the section plan",
+                    "learning outcome LO01 (Data classification) "
+                    "has no linked item in the section plan",
                 ),
                 finding(
                     "LO02",
                     Severity.ERROR,
-                    "learning outcome LO02 has no linked item in the section plan",
+                    "learning outcome LO02 (Data summarization) "
+                    "has no linked item in the section plan",
                 ),
             ],
             id="empty-plan-reports-everything",
@@ -187,7 +225,8 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                 finding(
                     "LO02",
                     Severity.ERROR,
-                    "learning outcome LO02 has no linked item in the section plan",
+                    "learning outcome LO02 (Data summarization) "
+                    "has no linked item in the section plan",
                 ),
             ],
             id="unlocked-missing-still-leaves-outcome-uncovered",
