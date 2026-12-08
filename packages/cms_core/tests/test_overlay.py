@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 from builders import MISSING, with_changes
 from cms_core.overlay import CustomAssessment, SectionOverlay, WeekEntry
+from cms_core.patterns import Season
 from expectations import ok, raises
 from overlay_builders import custom_assessment, custom_item, overlay_data, week_entry
 from pydantic import ValidationError
@@ -123,6 +124,118 @@ NO_SCHEDULE = ((("schedule",), []), (("custom_assessments",), []))
             ((("instructor",), "jdoe01"),),
             raises("Extra inputs are not permitted"),
             id="old-instructor-key",
+        ),
+        pytest.param(((("core",), "BIOS 702L"),), ok, id="core-ok-bios-702l"),
+        pytest.param(((("core",), "ATEP 700"),), ok, id="core-ok-atep-700"),
+        pytest.param(((("core",), "PUB 101"),), ok, id="core-ok-pub-101"),
+        pytest.param(
+            ((("core",), "bios 700"),),
+            raises("should match pattern"),
+            id="core-lowercase",
+        ),
+        pytest.param(
+            ((("core",), "BIOS700"),),
+            raises("should match pattern"),
+            id="core-no-space",
+        ),
+        pytest.param(
+            ((("core",), "BIOS  700"),),
+            raises("should match pattern"),
+            id="core-two-spaces",
+        ),
+        pytest.param(
+            ((("core",), "BIOS 70"),),
+            raises("should match pattern"),
+            id="core-two-digits",
+        ),
+        pytest.param(
+            ((("core",), "BIOS 7000"),),
+            raises("should match pattern"),
+            id="core-four-digits",
+        ),
+        pytest.param(
+            ((("core",), "BIOS 700LL"),),
+            raises("should match pattern"),
+            id="core-two-suffix",
+        ),
+        pytest.param(
+            ((("core",), "BIOS 700l"),),
+            raises("should match pattern"),
+            id="core-lowercase-suffix",
+        ),
+        pytest.param(
+            ((("core",), "BIO 700L1"),),
+            raises("should match pattern"),
+            id="core-digit-after-suffix",
+        ),
+        pytest.param(
+            ((("core",), "BIOS\u00a0700"),),
+            raises("should match pattern"),
+            id="core-non-breaking-space",
+        ),
+        pytest.param(((("term",), f"2027-{Season.FALL}"),), ok, id="term-from-season"),
+        pytest.param(
+            ((("term",), f"2027-{Season.MAYMESTER.value.upper()}"),),
+            raises("should match pattern"),
+            id="term-season-upper",
+        ),
+        pytest.param(((("core",), "BIOS 700"),), ok, id="core-ok-four-letter"),
+        pytest.param(((("core",), "BIO 700"),), ok, id="core-ok-three-letter"),
+        pytest.param(((("core",), "BIOS 701"),), ok, id="core-ok-bios-701"),
+        pytest.param(
+            ((("core",), "BIOS 700\n"),),
+            raises("should match pattern"),
+            id="core-trailing-newline",
+        ),
+        pytest.param(
+            ((("core",), "BI 700"),),
+            raises("should match pattern"),
+            id="core-two-letter-prefix",
+        ),
+        pytest.param(
+            ((("core",), "BIOSS 700"),),
+            raises("should match pattern"),
+            id="core-five-letter-prefix",
+        ),
+        pytest.param(
+            ((("core",), "BI0S 700"),),
+            raises("should match pattern"),
+            id="core-digit-in-prefix",
+        ),
+        pytest.param(
+            ((("core",), " BIOS 700"),),
+            raises("should match pattern"),
+            id="core-leading-space",
+        ),
+        pytest.param(
+            ((("core",), "BIOS 700 "),),
+            raises("should match pattern"),
+            id="core-trailing-space",
+        ),
+        pytest.param(
+            ((("core",), "BIOS ٧٠٠"),),
+            raises("should match pattern"),
+            id="core-arabic-digits",
+        ),
+        pytest.param(
+            ((("core",), "BIOŠ 700"),),
+            raises("should match pattern"),
+            id="core-accented-letter",
+        ),
+        pytest.param(
+            ((("term",), "2027fall"),),
+            raises("should match pattern"),
+            id="term-no-hyphen",
+        ),
+        pytest.param(
+            ((("term",), "20277-fall"),),
+            raises("should match pattern"),
+            id="term-five-digit-year",
+        ),
+        pytest.param(
+            ((("term",), "2027-fall\n"),),
+            raises("should match pattern"),
+            id="term-trailing-newline",
         ),
         pytest.param(((("term",), "2027-maymester"),), ok, id="term-maymester"),
         pytest.param(((("term",), "2027-may"),), raises("2027-may"), id="term-may"),

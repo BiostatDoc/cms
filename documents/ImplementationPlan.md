@@ -85,6 +85,8 @@ never imports Playwright or any LMS code.
 
 - `schema.py`: Pydantic models for the core package (section 5).
 - `overlay.py`: instructor section overlay model.
+- `paths.py`: `validate_relative_path` and `RelativePath`, used by every file path field.
+- `patterns.py`: the `Season` enum, `TERM_PATTERN` and `COURSE_CODE_PATTERN`.
 - `io.py`: `load_core(path)`, `load_overlay(path)`, `save_yaml(model, path)`,
   `export_json_schema(out_dir)`.
 - `merge.py`: `merge(core, overlay) -> SectionPlan`.
@@ -222,7 +224,8 @@ custom_assessments:
   - {id: UA01, title: Reflection, kind: assignment, week: 3, weight: 0.0}
 ```
 
-Terms are `spring`, `maymester`, `summer` or `fall`, written `2027-maymester`. Paths are
+Terms are written from the `Season` enum in `patterns.py` (`spring`, `maymester`, `summer`
+or `fall`), for example `2027-maymester`. Paths are
 relative to the course folder; absolute paths and `..` are rejected.
 
 Instructors may move core items between allowed weeks, add custom items (ids start with `U`)
@@ -275,6 +278,9 @@ Import rules for problems seen in the workbook:
   stable id that is never reused. `CourseLO.ID` in the workbook holds the course's numeric ID,
   so the importer assigns `<course code>-LO<nn>` (for example `EPID 410-LO03`) in sheet order
   and keeps the course link in a separate column. The database enforces uniqueness.
+- Course codes in the workbook sometimes use a non-breaking space (U+00A0) between the prefix
+  and the number; the importer replaces it with a normal space and trims the value before it is
+  checked against the course code pattern.
 - `Units.ManagerCode` is blank for some units; import as null.
 - `Courses.CMWIDs` and `Courses.Xlist` may hold several values in one cell; split them into
   link tables.
