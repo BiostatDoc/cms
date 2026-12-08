@@ -337,3 +337,7 @@ them.
   courses without LOs so program managers can collect them.
 - **Hosting.** The web app runs on one machine; confirm with USC IT how program managers and
   instructors may reach it (campus network or VPN).
+- **Hostile YAML files.** A YAML file with deeply nested aliases loads fast but makes the
+  `LoadError` message very slow to build, because pydantic prints the input. This is unlikely
+  while only people we know edit files locally. Revisit before the web app (P3) accepts
+  uploads: add a file size limit and reject aliases in `load_core` and `load_overlay`.
