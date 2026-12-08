@@ -88,6 +88,8 @@ never imports Playwright or any LMS code.
 - `paths.py`: `validate_relative_path` and `RelativePath`, used by every file path field.
 - `patterns.py`: the `Season` enum, term and course code patterns, and `CourseCode` and `Term`
   types with plain error messages.
+- `ids.py`: the id types (`LearningOutcomeId`, `MaterialId`, and so on) with plain error
+  messages.
 - `io.py`: `load_core(path)`, `load_overlay(path)`, `save_yaml(model, path)`,
   `export_json_schema(out_dir)`.
 - `merge.py`: `merge(core, overlay) -> SectionPlan`.

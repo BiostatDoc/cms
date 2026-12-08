@@ -626,32 +626,32 @@ def test_rubric(data: dict[str, Any], expectation: AbstractContextManager) -> No
         pytest.param(((("schema_version",), MISSING),), raises("schema_version"), id="no-schema"),
         pytest.param(
             ((("learning_outcomes", 0, "id"), "LO١٢"),),
-            raises("should match pattern"),
+            raises("is not a learning outcome id"),
             id="lo-id-unicode-digits",
         ),
         pytest.param(
             ((("materials",), [material("M١٢")]),),
-            raises("should match pattern"),
+            raises("is not a material id"),
             id="material-id-unicode-digits",
         ),
         pytest.param(
             ((("assessments", 0, "id"), "A١٢"),),
-            raises("should match pattern"),
+            raises("is not an assessment id"),
             id="assessment-id-unicode-digits",
         ),
         pytest.param(
             ((("rubrics", 0, "id"), "R١٢"),),
-            raises("should match pattern"),
+            raises("is not a rubric id"),
             id="rubric-id-unicode-digits",
         ),
         pytest.param(
             ((("rubrics", 0, "criteria", 0, "id"), "C١٢"),),
-            raises("should match pattern"),
+            raises("is not a criterion id"),
             id="criterion-id-unicode-digits",
         ),
         pytest.param(
             ((("cross_course_rules", 0, "id"), "X١٢"),),
-            raises("should match pattern"),
+            raises("is not a rule id"),
             id="rule-id-unicode-digits",
         ),
         pytest.param(

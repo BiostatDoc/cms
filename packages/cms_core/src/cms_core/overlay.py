@@ -3,20 +3,21 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from cms_core.ids import CustomAssessmentId, CustomItemId
 from cms_core.paths import RelativePath
 from cms_core.patterns import CourseCode, Term
 from cms_core.schema import AssessmentKind, MaterialKind, SchemaModel
 
 
 class CustomItem(SchemaModel):
-    id: str = Field(pattern=r"^U[0-9]{2,3}$")
+    id: CustomItemId
     title: str
     kind: MaterialKind
     path: RelativePath | None = None
 
 
 class CustomAssessment(SchemaModel):
-    id: str = Field(pattern=r"^UA[0-9]{2,3}$")
+    id: CustomAssessmentId
     title: str
     kind: AssessmentKind
     week: int = Field(ge=1)
