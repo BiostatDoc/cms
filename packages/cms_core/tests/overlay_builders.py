@@ -35,7 +35,7 @@ def overlay_data() -> dict[str, Any]:
         "core_version": "2027.1",
         "section": "BIOS700-001",
         "term": "2027-spring",
-        "instructor": "jdoe01",
+        "instructors": ["jdoe01"],
         "schedule": [
             week_entry(1, ["M01"], [custom_item()]),
             week_entry(2, ["A01"]),

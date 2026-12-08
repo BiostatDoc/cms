@@ -421,6 +421,49 @@ def test_rubric(data: dict[str, Any], expectation: AbstractContextManager) -> No
         pytest.param(((("version",), MISSING),), raises("version"), id="no-version"),
         pytest.param(((("course",), MISSING),), raises("course"), id="no-course"),
         pytest.param(((("schema_version",), MISSING),), raises("schema_version"), id="no-schema"),
+        pytest.param(
+            ((("learning_outcomes", 0, "id"), "LO١٢"),),
+            raises("should match pattern"),
+            id="lo-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("materials",), [material("M١٢")]),),
+            raises("should match pattern"),
+            id="material-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("assessments", 0, "id"), "A١٢"),),
+            raises("should match pattern"),
+            id="assessment-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("rubrics", 0, "id"), "R١٢"),),
+            raises("should match pattern"),
+            id="rubric-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("rubrics", 0, "criteria", 0, "id"), "C١٢"),),
+            raises("should match pattern"),
+            id="criterion-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "id"), "X١٢"),),
+            raises("should match pattern"),
+            id="rule-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("materials", 0, "path"), "materials/m01.qmd"),), ok, id="material-path-relative"
+        ),
+        pytest.param(
+            ((("materials", 0, "path"), "../x"),),
+            raises("relative path"),
+            id="material-path-parent",
+        ),
+        pytest.param(
+            ((("materials", 0, "path"), "/abs/x"),),
+            raises("relative path"),
+            id="material-path-absolute",
+        ),
         pytest.param(((("extra",), 1),), raises("Extra inputs are not permitted"), id="extra-key"),
         pytest.param(((("schema_version",), 2),), raises("schema_version"), id="bad-version"),
         pytest.param(

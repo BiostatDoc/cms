@@ -3,18 +3,19 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from cms_core.paths import RelativePath
 from cms_core.schema import AssessmentKind, MaterialKind, SchemaModel
 
 
 class CustomItem(SchemaModel):
-    id: str = Field(pattern=r"^U\d{2,3}$")
+    id: str = Field(pattern=r"^U[0-9]{2,3}$")
     title: str
     kind: MaterialKind
-    path: str | None = None
+    path: RelativePath | None = None
 
 
 class CustomAssessment(SchemaModel):
-    id: str = Field(pattern=r"^UA\d{2,3}$")
+    id: str = Field(pattern=r"^UA[0-9]{2,3}$")
     title: str
     kind: AssessmentKind
     week: int = Field(ge=1)
@@ -32,13 +33,20 @@ class SectionOverlay(SchemaModel):
     core: str
     core_version: str
     section: str
-    term: str = Field(pattern=r"^\d{4}-(spring|summer|fall)$")
-    instructor: str
+    term: str = Field(pattern=r"^[0-9]{4}-(spring|maymester|summer|fall)$")
+    instructors: list[str] = Field(min_length=1)
     schedule: list[WeekEntry] = []
     custom_assessments: list[CustomAssessment] = []
 
     def placed_core_ids(self) -> list[str]:
         return [item_id for entry in self.schedule for item_id in entry.items]
+
+    @model_validator(mode="after")
+    def check_instructors_unique(self) -> Self:
+        for name, count in Counter(self.instructors).items():
+            if count > 1:
+                raise ValueError(f"duplicate instructor: {name}")
+        return self
 
     @model_validator(mode="after")
     def check_weeks_unique(self) -> Self:
