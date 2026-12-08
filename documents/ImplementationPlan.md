@@ -86,7 +86,8 @@ never imports Playwright or any LMS code.
 - `schema.py`: Pydantic models for the core package (section 5).
 - `overlay.py`: instructor section overlay model.
 - `paths.py`: `validate_relative_path` and `RelativePath`, used by every file path field.
-- `patterns.py`: the `Season` enum, `TERM_PATTERN` and `COURSE_CODE_PATTERN`.
+- `patterns.py`: the `Season` enum, term and course code patterns, and `CourseCode` and `Term`
+  types with plain error messages.
 - `io.py`: `load_core(path)`, `load_overlay(path)`, `save_yaml(model, path)`,
   `export_json_schema(out_dir)`.
 - `merge.py`: `merge(core, overlay) -> SectionPlan`.
