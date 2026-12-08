@@ -5,6 +5,14 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from cms_core.ids import (
+    AssessmentId,
+    CriterionId,
+    LearningOutcomeId,
+    MaterialId,
+    RubricId,
+    RuleId,
+)
 from cms_core.paths import RelativePath
 from cms_core.patterns import CourseCode
 
@@ -68,7 +76,7 @@ class CourseInfo(SchemaModel):
 
 
 class LearningOutcome(SchemaModel):
-    id: str = Field(pattern=r"^LO[0-9]{2}$")
+    id: LearningOutcomeId
     name: str
     text: str
     program_outcomes: list[str] = []
@@ -76,7 +84,7 @@ class LearningOutcome(SchemaModel):
 
 
 class Material(SchemaModel):
-    id: str = Field(pattern=r"^M[0-9]{2,3}$")
+    id: MaterialId
     title: str
     kind: MaterialKind
     path: RelativePath | None = None
@@ -86,7 +94,7 @@ class Material(SchemaModel):
 
 
 class Assessment(SchemaModel):
-    id: str = Field(pattern=r"^A[0-9]{2,3}$")
+    id: AssessmentId
     title: str
     kind: AssessmentKind
     learning_outcomes: list[str] = []
@@ -114,14 +122,14 @@ class RubricLevels(SchemaModel):
 
 
 class Criterion(SchemaModel):
-    id: str = Field(pattern=r"^C[0-9]{2}$")
+    id: CriterionId
     name: str
     alignment: str
     levels: RubricLevels
 
 
 class Rubric(SchemaModel):
-    id: str = Field(pattern=r"^R[0-9]{2,3}$")
+    id: RubricId
     title: str
     type: RubricType
     criteria: list[Criterion] = Field(min_length=1)
@@ -165,7 +173,7 @@ class Rubric(SchemaModel):
 
 
 class CrossCourseRule(SchemaModel):
-    id: str = Field(pattern=r"^X[0-9]{2}$")
+    id: RuleId
     description: str
     course: CourseCode | None = None
     item: str

@@ -259,12 +259,12 @@ NO_SCHEDULE = ((("schedule",), []), (("custom_assessments",), []))
         ),
         pytest.param(
             ((("schedule",), [week_entry(1, [], [custom_item("U١٢")])]),),
-            raises("should match pattern"),
+            raises("is not a custom item id"),
             id="custom-id-unicode-digits",
         ),
         pytest.param(
             ((("custom_assessments",), [custom_assessment("UA١٢")]),),
-            raises("should match pattern"),
+            raises("is not a custom assessment id"),
             id="assessment-id-unicode-digits",
         ),
         pytest.param(
