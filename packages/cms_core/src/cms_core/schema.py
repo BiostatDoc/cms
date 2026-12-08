@@ -6,7 +6,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from cms_core.paths import RelativePath
-from cms_core.patterns import COURSE_CODE_PATTERN
+from cms_core.patterns import CourseCode
 
 LEVEL_NAMES = ("excellent", "satisfactory", "unsatisfactory", "poor")
 
@@ -59,7 +59,7 @@ class AccreditorRef(SchemaModel):
 
 
 class CourseInfo(SchemaModel):
-    code: str = Field(pattern=COURSE_CODE_PATTERN)
+    code: CourseCode
     title: str
     credit_hours: int = Field(ge=1, le=12)
     weeks: int = Field(default=15, ge=1, le=30)
@@ -167,7 +167,7 @@ class Rubric(SchemaModel):
 class CrossCourseRule(SchemaModel):
     id: str = Field(pattern=r"^X[0-9]{2}$")
     description: str
-    course: str | None = Field(default=None, pattern=COURSE_CODE_PATTERN)
+    course: CourseCode | None = None
     item: str
     by_week: int = Field(ge=1)
 
