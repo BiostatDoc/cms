@@ -318,6 +318,194 @@ def test_rubric(data: dict[str, Any], expectation: AbstractContextManager) -> No
         ),
         pytest.param(((("course", "credit_hours"), 1),), ok, id="credit-hours-1"),
         pytest.param(((("course", "credit_hours"), 12),), ok, id="credit-hours-12"),
+        pytest.param(((("course", "code"), "BIOS 702L"),), ok, id="code-ok-bios-702l"),
+        pytest.param(((("course", "code"), "ATEP 700"),), ok, id="code-ok-atep-700"),
+        pytest.param(((("course", "code"), "PUB 101"),), ok, id="code-ok-pub-101"),
+        pytest.param(
+            ((("course", "code"), "bios 700"),),
+            raises("should match pattern"),
+            id="code-lowercase",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS700"),),
+            raises("should match pattern"),
+            id="code-no-space",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS  700"),),
+            raises("should match pattern"),
+            id="code-two-spaces",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS 70"),),
+            raises("should match pattern"),
+            id="code-two-digits",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS 7000"),),
+            raises("should match pattern"),
+            id="code-four-digits",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS 700LL"),),
+            raises("should match pattern"),
+            id="code-two-suffix",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS 700l"),),
+            raises("should match pattern"),
+            id="code-lowercase-suffix",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIO 700L1"),),
+            raises("should match pattern"),
+            id="code-digit-after-suffix",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS\u00a0700"),),
+            raises("should match pattern"),
+            id="code-non-breaking-space",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS 702L"),),
+            ok,
+            id="rule-course-ok-bios-702l",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "ATEP 700"),), ok, id="rule-course-ok-atep-700"
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "PUB 101"),), ok, id="rule-course-ok-pub-101"
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "bios 700"),),
+            raises("should match pattern"),
+            id="rule-course-lowercase",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS700"),),
+            raises("should match pattern"),
+            id="rule-course-no-space",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS  700"),),
+            raises("should match pattern"),
+            id="rule-course-two-spaces",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS 70"),),
+            raises("should match pattern"),
+            id="rule-course-two-digits",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS 7000"),),
+            raises("should match pattern"),
+            id="rule-course-four-digits",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS 700LL"),),
+            raises("should match pattern"),
+            id="rule-course-two-suffix",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS 700l"),),
+            raises("should match pattern"),
+            id="rule-course-lowercase-suffix",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIO 700L1"),),
+            raises("should match pattern"),
+            id="rule-course-digit-after-suffix",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS\u00a0700"),),
+            raises("should match pattern"),
+            id="rule-course-non-breaking-space",
+        ),
+        pytest.param(((("course", "code"), "BIOS 700"),), ok, id="code-ok-four-letter"),
+        pytest.param(((("course", "code"), "BIO 700"),), ok, id="code-ok-three-letter"),
+        pytest.param(((("course", "code"), "BIOS 701"),), ok, id="code-ok-bios-701"),
+        pytest.param(
+            ((("course", "code"), "BIOS 700\n"),),
+            raises("should match pattern"),
+            id="code-trailing-newline",
+        ),
+        pytest.param(
+            ((("course", "code"), "BI 700"),),
+            raises("should match pattern"),
+            id="code-two-letter-prefix",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOSS 700"),),
+            raises("should match pattern"),
+            id="code-five-letter-prefix",
+        ),
+        pytest.param(
+            ((("course", "code"), "BI0S 700"),),
+            raises("should match pattern"),
+            id="code-digit-in-prefix",
+        ),
+        pytest.param(
+            ((("course", "code"), " BIOS 700"),),
+            raises("should match pattern"),
+            id="code-leading-space",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS 700 "),),
+            raises("should match pattern"),
+            id="code-trailing-space",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOS ٧٠٠"),),
+            raises("should match pattern"),
+            id="code-arabic-digits",
+        ),
+        pytest.param(
+            ((("course", "code"), "BIOŠ 700"),),
+            raises("should match pattern"),
+            id="code-accented-letter",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS 700\n"),),
+            raises("should match pattern"),
+            id="rule-course-trailing-newline",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BI 700"),),
+            raises("should match pattern"),
+            id="rule-course-two-letter-prefix",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOSS 700"),),
+            raises("should match pattern"),
+            id="rule-course-five-letter-prefix",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BI0S 700"),),
+            raises("should match pattern"),
+            id="rule-course-digit-in-prefix",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), " BIOS 700"),),
+            raises("should match pattern"),
+            id="rule-course-leading-space",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS 700 "),),
+            raises("should match pattern"),
+            id="rule-course-trailing-space",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOS ٧٠٠"),),
+            raises("should match pattern"),
+            id="rule-course-arabic-digits",
+        ),
+        pytest.param(
+            ((("cross_course_rules", 0, "course"), "BIOŠ 700"),),
+            raises("should match pattern"),
+            id="rule-course-accented-letter",
+        ),
+        pytest.param(((("cross_course_rules", 0, "course"), None),), ok, id="rule-course-none"),
         pytest.param(((("course", "weeks"), 0),), raises("weeks"), id="weeks-0"),
         pytest.param(((("course", "weeks"), 31),), raises("weeks"), id="weeks-31"),
         pytest.param(
@@ -482,7 +670,7 @@ def test_core_package(
         package = CorePackage.model_validate(data)
 
         # then
-        assert package.course.code == "BIOS 700"
+        assert package.course.code == data["course"]["code"]
 
 
 @pytest.mark.parametrize(

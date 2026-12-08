@@ -4,6 +4,7 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from cms_core.paths import RelativePath
+from cms_core.patterns import COURSE_CODE_PATTERN, TERM_PATTERN
 from cms_core.schema import AssessmentKind, MaterialKind, SchemaModel
 
 
@@ -30,10 +31,10 @@ class WeekEntry(SchemaModel):
 
 class SectionOverlay(SchemaModel):
     schema_version: Literal[1]
-    core: str
+    core: str = Field(pattern=COURSE_CODE_PATTERN)
     core_version: str
     section: str
-    term: str = Field(pattern=r"^[0-9]{4}-(spring|maymester|summer|fall)$")
+    term: str = Field(pattern=TERM_PATTERN)
     instructors: list[str] = Field(min_length=1)
     schedule: list[WeekEntry] = []
     custom_assessments: list[CustomAssessment] = []
