@@ -1,0 +1,11 @@
+[project]
+name = "cms-core"
+version = "0.1.0"
+description = "LMS-agnostic core: course package schema, overlay merge, and linter"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
