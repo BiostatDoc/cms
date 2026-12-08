@@ -266,13 +266,16 @@ New tables: `Rubric`, `RubricCriterion`, `RubricLevel`, `User`, `Role`, `Program
 Import rules for problems seen in the workbook:
 
 - Each sheet has two title rows before the header; the header is the third row.
-- `CourseLO.ID` holds the course's numeric ID, not a unique LO id. Generate new ids
-  (`<course code>-LO<nn>` in sheet order) and keep the course link.
+- Every learning outcome (school, department, program, course, accreditor) has a unique,
+  stable id that is never reused. `CourseLO.ID` in the workbook holds the course's numeric ID,
+  so the importer assigns `<course code>-LO<nn>` (for example `EPID 410-LO03`) in sheet order
+  and keeps the course link in a separate column. The database enforces uniqueness.
 - `Units.ManagerCode` is blank for some units; import as null.
 - `Courses.CMWIDs` and `Courses.Xlist` may hold several values in one cell; split them into
   link tables.
-- Spelling in names (for example "Comunication") is imported as is and reported by the
-  discrepancy check, not silently corrected.
+- Spelling errors are fixed in the source workbook before import ("Comunication" in
+  Programs row 5 was corrected to "Communication"). The discrepancy check reports any other
+  name that differs from the university's pages.
 - There is no rubric sheet; rubrics come from core packages.
 
 ## 9. Phases
@@ -311,7 +314,8 @@ them.
 - **SSO and Duo** prevent unattended runs. All automation runs while a person is signed in.
 - **Policy.** Confirm with USC that browser automation and scraping of sections we teach or
   manage is allowed.
-- **Sandbox course.** We need a Blackboard Ultra sandbox to run the P5 spike.
+- **Sandbox course.** The Dean will request a Blackboard Ultra sandbox (routine approval)
+  before the P5 spike.
 - **Common Cartridge limits.** The spike must confirm what Ultra keeps on import (folders,
   documents, assignments, dates, rubrics).
 - **Student data (FERPA).** Harvested work and rosters stay in `data/`, never in Git or Jira.
