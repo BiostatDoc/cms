@@ -13,25 +13,57 @@ BAD = str(EXAMPLES / "overlay-bad.yaml")
 RUNNER = CliRunner()
 
 
-def test_schema_export(tmp_path: Path) -> None:
+CORE_SCHEMA = "core-package.schema.json"
+OVERLAY_SCHEMA = "section-overlay.schema.json"
+BOTH_SCHEMAS = [CORE_SCHEMA, OVERLAY_SCHEMA]
+
+
+@pytest.mark.parametrize(
+    ("existing", "force_flags", "expected_exit", "folder_exists"),
+    [
+        pytest.param([], [], 0, False, id="missing-folder-is-created"),
+        pytest.param([], [], 0, True, id="empty-folder"),
+        pytest.param([], ["--force"], 0, True, id="force-without-existing-files"),
+        pytest.param([CORE_SCHEMA], [], 2, True, id="existing-core-schema-refused"),
+        pytest.param([OVERLAY_SCHEMA], [], 2, True, id="existing-overlay-schema-refused"),
+        pytest.param(BOTH_SCHEMAS, [], 2, True, id="both-existing-refused"),
+        pytest.param(BOTH_SCHEMAS, ["--force"], 0, True, id="force-overwrites"),
+    ],
+)
+def test_schema_export(
+    existing: list[str],
+    force_flags: list[str],
+    expected_exit: int,
+    folder_exists: bool,
+    tmp_path: Path,
+) -> None:
     # given
     out_dir = tmp_path / "schemas"
+    if folder_exists:
+        out_dir.mkdir()
+    for name in existing:
+        (out_dir / name).write_text("keep", encoding="utf-8")
 
     # when
-    result = RUNNER.invoke(app, ["schema", "export", str(out_dir)])
-    again = RUNNER.invoke(app, ["schema", "export", str(out_dir)])
+    result = RUNNER.invoke(app, ["schema", "export", str(out_dir), *force_flags])
 
     # then
-    assert result.exit_code == 0
-    assert again.exit_code == 0
-    assert again.stdout == result.stdout
-    assert [str(out_dir / name) for name in sorted(p.name for p in out_dir.iterdir())] == (
-        result.stdout.split()
+    written = sorted(path.name for path in out_dir.iterdir())
+    kept = sorted(
+        path.name for path in out_dir.iterdir() if path.read_text(encoding="utf-8") == "keep"
     )
-    assert sorted(path.name for path in out_dir.iterdir()) == [
-        "core-package.schema.json",
-        "section-overlay.schema.json",
-    ]
+    assert result.exit_code == expected_exit
+    if expected_exit == 0:
+        assert written == BOTH_SCHEMAS
+        assert kept == []
+        assert result.stdout.split() == [str(out_dir / name) for name in BOTH_SCHEMAS]
+        assert result.stderr == ""
+    else:
+        assert written == sorted(existing)
+        assert kept == sorted(existing)
+        assert all(str(out_dir / name) in result.stderr for name in existing)
+        assert "--force" in result.stderr
+        assert result.stdout == ""
 
 
 def wrong_version_overlay(tmp_path: Path) -> str:

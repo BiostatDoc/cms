@@ -90,14 +90,15 @@ never imports Playwright or any LMS code.
   types with plain error messages.
 - `ids.py`: the id types (`LearningOutcomeId`, `MaterialId`, and so on) with plain error
   messages.
-- `io.py`: `load_core(path)`, `load_overlay(path)`, `save_yaml(model, path)`,
-  `export_json_schema(out_dir)`.
+- `io.py`: `load_core(path)`, `load_overlay(path)`, `dump_yaml(model)`,
+  `save_yaml(model, path)`, `schema_paths(out_dir)`, `export_json_schema(out_dir)`.
 - `merge.py`: `merge(core, overlay) -> SectionPlan`.
 - `lint/`: one file per rule; `lint(plan, core, related_cores) -> list[Finding]`.
 - `package/` (Phase 5): `build_common_cartridge(plan, out_path)`.
 - `folders.py` (Phase 6): the standard local layout for rosters, submissions, rubric scores
   and renamed files, as CSV plus files, so grading and roster matching never touch the LMS.
-- `cli.py`: Typer app `cms` with `schema export`, `merge`, `lint`.
+- `cli.py`: Typer app `cms` with `schema export`, `merge`, `lint`. `schema export` and
+  `merge --out` refuse to overwrite existing files unless `--force` is given.
 
 ### 4.2 `cms_curriculum`
 

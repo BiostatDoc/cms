@@ -13,6 +13,7 @@ from cms_core.io import (
     load_core,
     load_overlay,
     save_yaml,
+    schema_paths,
 )
 from cms_core.overlay import SectionOverlay
 from cms_core.schema import CorePackage
@@ -266,3 +267,22 @@ def test_dump_yaml(model_class: type[BaseModel], data: dict[str, Any], needle: s
     # then
     assert model_class.model_validate(yaml.safe_load(text)) == model
     assert needle in text
+
+
+@pytest.mark.parametrize(
+    "folder_parts",
+    [
+        pytest.param([], id="the-folder-itself"),
+        pytest.param(["nested", "schemas"], id="nested-folder"),
+    ],
+)
+def test_schema_paths(folder_parts: list[str], tmp_path: Path) -> None:
+    # given
+    out_dir = tmp_path.joinpath(*folder_parts)
+
+    # when
+    paths = schema_paths(out_dir)
+
+    # then
+    assert paths == [out_dir / "core-package.schema.json", out_dir / "section-overlay.schema.json"]
+    assert not out_dir.exists() or list(out_dir.iterdir()) == []
