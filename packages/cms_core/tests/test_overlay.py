@@ -118,6 +118,20 @@ NO_SCHEDULE = ((("schedule",), []), (("custom_assessments",), []))
             id="duplicate-instructor",
         ),
         pytest.param(
+            ((("instructors",), ["Jane Doe"]),),
+            raises("'Jane Doe' is not a username"),
+            id="instructor-not-a-username",
+        ),
+        pytest.param(((("instructors",), ["JDoe"]),), ok, id="instructor-capitals-accepted"),
+        pytest.param(
+            ((("instructors",), ["JDoe", "jdoe"]),),
+            raises("duplicate instructor: jdoe"),
+            id="duplicate-instructor-after-lowercasing",
+        ),
+        pytest.param(
+            ((("instructors",), [7]),), raises("instructors"), id="instructor-not-a-string"
+        ),
+        pytest.param(
             ((("instructors",), "jdoe01"),), raises("instructors"), id="instructors-string"
         ),
         pytest.param(
@@ -338,6 +352,7 @@ def test_section_overlay(
 
         # then
         assert overlay.section == "BIOS700-001"
+        assert overlay.instructors == [name.lower() for name in data["instructors"]]
 
 
 @pytest.mark.parametrize(

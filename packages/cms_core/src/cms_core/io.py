@@ -14,7 +14,8 @@ SCHEMA_NOTE = (
     "Field constraints only: types, required keys, id and term patterns, and ranges. "
     "Cross-field rules are not expressed here and are checked when the file is loaded "
     "and by the linter: references between ids, week limits, rubric score ranges, "
-    "unique instructors, and relative file paths."
+    "unique instructors, and relative file paths. The loader lowercases instructor "
+    "usernames before checking them; the pattern here is for lowercase names."
 )
 
 

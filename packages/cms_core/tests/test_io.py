@@ -9,6 +9,7 @@ from builders import package_data, with_changes
 from cms_core.io import LoadError, export_json_schema, load_core, load_overlay, save_yaml
 from cms_core.overlay import SectionOverlay
 from cms_core.schema import CorePackage
+from cms_core.usernames import USERNAME_PATTERN
 from overlay_builders import custom_item, overlay_data, week_entry
 from pydantic import BaseModel
 
@@ -227,5 +228,8 @@ def test_export_json_schema(
     assert "Cross-field" in schema["description"]
     assert "unique instructors" in schema["description"]
     assert "relative file paths" in schema["description"]
+    assert "lowercases" in schema["description"]
     for name, start in pattern_starts.items():
         assert schema["properties"][name]["pattern"].startswith(start)
+    if file_name == "section-overlay.schema.json":
+        assert schema["properties"]["instructors"]["items"]["pattern"] == USERNAME_PATTERN
