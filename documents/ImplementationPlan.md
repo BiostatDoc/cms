@@ -210,7 +210,7 @@ core: BIOS 700
 core_version: "2027.1"
 section: BIOS700-001
 term: 2027-spring
-instructor: jdoe                  # user id, not a name
+instructors: [jdoe]               # user ids, not names; at least one
 schedule:
   - week: 1
     items: [M01]
@@ -221,6 +221,9 @@ schedule:
 custom_assessments:
   - {id: UA01, title: Reflection, kind: assignment, week: 3, weight: 0.0}
 ```
+
+Terms are `spring`, `maymester`, `summer` or `fall`, written `2027-maymester`. Paths are
+relative to the course folder; absolute paths and `..` are rejected.
 
 Instructors may move core items between allowed weeks, add custom items (ids start with `U`)
 and reorder within a week. They may not remove, rename or edit core items.

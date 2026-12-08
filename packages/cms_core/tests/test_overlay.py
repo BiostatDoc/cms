@@ -108,7 +108,52 @@ NO_SCHEDULE = ((("schedule",), []), (("custom_assessments",), []))
         ),
         pytest.param(((("section",), MISSING),), raises("section"), id="no-section"),
         pytest.param(((("term",), MISSING),), raises("term"), id="no-term"),
-        pytest.param(((("instructor",), MISSING),), raises("instructor"), id="no-instructor"),
+        pytest.param(((("instructors",), MISSING),), raises("instructors"), id="no-instructors"),
+        pytest.param(((("instructors",), ["jdoe01", "asmith02"]),), ok, id="two-instructors"),
+        pytest.param(((("instructors",), []),), raises("instructors"), id="no-instructor-listed"),
+        pytest.param(
+            ((("instructors",), ["jdoe01", "jdoe01"]),),
+            raises("duplicate instructor: jdoe01"),
+            id="duplicate-instructor",
+        ),
+        pytest.param(
+            ((("instructors",), "jdoe01"),), raises("instructors"), id="instructors-string"
+        ),
+        pytest.param(
+            ((("instructor",), "jdoe01"),),
+            raises("Extra inputs are not permitted"),
+            id="old-instructor-key",
+        ),
+        pytest.param(((("term",), "2027-maymester"),), ok, id="term-maymester"),
+        pytest.param(((("term",), "2027-may"),), raises("2027-may"), id="term-may"),
+        pytest.param(
+            ((("term",), "2027-Maymester"),), raises("2027-Maymester"), id="term-maymester-caps"
+        ),
+        pytest.param(
+            ((("term",), "٢٠٢٧-spring"),),
+            raises("should match pattern"),
+            id="term-unicode-digits",
+        ),
+        pytest.param(
+            ((("schedule",), [week_entry(1, [], [custom_item("U١٢")])]),),
+            raises("should match pattern"),
+            id="custom-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("custom_assessments",), [custom_assessment("UA١٢")]),),
+            raises("should match pattern"),
+            id="assessment-id-unicode-digits",
+        ),
+        pytest.param(
+            ((("schedule", 0, "custom", 0, "path"), "/abs/x.mp4"),),
+            raises("relative path"),
+            id="custom-path-absolute",
+        ),
+        pytest.param(
+            ((("schedule", 0, "custom", 0, "path"), "../x.mp4"),),
+            raises("relative path"),
+            id="custom-path-parent",
+        ),
         pytest.param(((("schedule", 0, "week"), 0),), raises("week"), id="week-zero"),
         pytest.param(
             ((("custom_assessments", 0, "week"), 0),), raises("week"), id="assessment-week-zero"
