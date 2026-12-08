@@ -93,7 +93,7 @@ def test_merge(overlay_kind: str, expected_exit: int, tmp_path: Path) -> None:
                 "error completeness M11:",
                 "error placement M03:",
                 "error cross_course LO04:",
-                "error weights : assessment weights add up to 1.200",
+                "error weights : assessment weights add up to 1.200 but must total 1.000",
                 "4 errors, 0 warnings, 1 info",
             ],
             [],

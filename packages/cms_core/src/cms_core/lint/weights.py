@@ -2,6 +2,7 @@ from cms_core.lint.findings import Finding, Severity
 from cms_core.merge import SectionPlan
 
 RULE = "weights"
+TARGET_TOTAL = 1.0
 TOLERANCE = 0.001
 
 
@@ -14,6 +15,6 @@ def check_weights(plan: SectionPlan) -> list[Finding]:
     if not weights:
         return _error("the section plan has no assessments")
     total = sum(weights)
-    if round(abs(total - 1.0), 9) <= TOLERANCE:
+    if round(abs(total - TARGET_TOTAL), 9) <= TOLERANCE:
         return []
-    return _error(f"assessment weights add up to {total:.3f}, not 1.000")
+    return _error(f"assessment weights add up to {total:.3f} but must total {TARGET_TOTAL:.3f}")

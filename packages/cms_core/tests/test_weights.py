@@ -21,7 +21,7 @@ def custom_weight(value: float) -> Changes:
 
 
 def wrong_total(total: str) -> list[Finding]:
-    message = f"assessment weights add up to {total}, not 1.000"
+    message = f"assessment weights add up to {total} but must total 1.000"
     return [Finding(rule="weights", severity=Severity.ERROR, item_id=None, message=message)]
 
 
