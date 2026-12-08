@@ -14,7 +14,11 @@ def make(severity: Severity, item_id: str | None, message: str) -> Finding:
     return Finding(rule="test", severity=severity, item_id=item_id, message=message)
 
 
-LINKED = (("materials", 0, "learning_outcomes"), ["LO01", "LO02"])
+CLEAN = (
+    (("materials", 0, "learning_outcomes"), ["LO01", "LO02"]),
+    (("assessments", 0, "learning_outcomes"), ["LO01", "LO02"]),
+    (("assessments", 0, "weight"), 1.0),
+)
 RELATED_RULE = {
     "id": "X09",
     "description": "Needed early",
@@ -32,19 +36,13 @@ def related_package() -> CorePackage:
 @pytest.mark.parametrize(
     ("core_changes", "overlay_changes", "related", "expected"),
     [
+        pytest.param(CLEAN, (), [], [], id="clean-plan"),
         pytest.param(
-            ((("materials", 0, "learning_outcomes"), ["LO01", "LO02"]),),
-            (),
-            [],
-            [],
-            id="clean-plan",
-        ),
-        pytest.param(
+            (*CLEAN, (("assessments", 0, "locked"), False)),
             (
-                (("materials", 0, "learning_outcomes"), ["LO01", "LO02"]),
-                (("assessments", 0, "locked"), False),
+                (("schedule",), [week_entry(1, ["M01"])]),
+                (("custom_assessments", 0, "weight"), 1.0),
             ),
-            ((("schedule",), [week_entry(1, ["M01"])]),),
             [],
             [("warning", "A01")],
             id="warning-only",
@@ -53,29 +51,67 @@ def related_package() -> CorePackage:
             (),
             ((("schedule",), [week_entry(1, ["M01", "M01"])]),),
             [],
-            [("error", "A01"), ("error", "LO02"), ("error", "M01")],
+            [
+                ("error", None),
+                ("error", "A01"),
+                ("error", "LO02"),
+                ("error", "M01"),
+                ("warning", "LO02"),
+            ],
             id="errors-sorted-by-item-id",
         ),
         pytest.param(
             ((("assessments", 0, "locked"), False),),
             ((("schedule",), [week_entry(1, ["M01"])]),),
             [],
-            [("error", "LO02"), ("warning", "A01")],
+            [("error", None), ("error", "LO02"), ("warning", "A01"), ("warning", "LO02")],
             id="errors-before-warnings",
         ),
         pytest.param(
-            (LINKED,),
+            CLEAN,
             ((("schedule",), [week_entry(1, ["M01", "A01"])]),),
             [],
             [("error", "A01")],
             id="placement-rule-runs",
         ),
         pytest.param(
-            (LINKED,),
+            CLEAN,
             (),
             [related_package()],
             [("error", "A01")],
             id="cross-course-rule-from-related-package-runs",
+        ),
+        pytest.param(
+            (*CLEAN, (("assessments", 0, "weight"), 0.5)),
+            (),
+            [],
+            [("error", None)],
+            id="weights-rule-runs",
+        ),
+        pytest.param(
+            (*CLEAN, (("assessments", 0, "learning_outcomes"), ["LO01"])),
+            (),
+            [],
+            [("warning", "LO02")],
+            id="lo-coverage-rule-runs",
+        ),
+        pytest.param(
+            (*CLEAN, (("assessments", 0, "accreditation_artifact"), True)),
+            (),
+            [],
+            [("info", "A01")],
+            id="accreditation-artifacts-rule-runs",
+        ),
+        pytest.param(
+            (
+                *CLEAN,
+                (("assessments", 0, "learning_outcomes"), ["LO01"]),
+                (("assessments", 0, "accreditation_artifact"), True),
+            ),
+            (),
+            [],
+            [("warning", "LO02"), ("info", "A01")],
+            id="info-sorts-after-warning",
         ),
     ],
 )
