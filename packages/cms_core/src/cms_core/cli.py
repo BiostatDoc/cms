@@ -3,9 +3,15 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-import yaml
 
-from cms_core.io import LoadError, export_json_schema, load_core, load_overlay
+from cms_core.io import (
+    LoadError,
+    dump_yaml,
+    export_json_schema,
+    load_core,
+    load_overlay,
+    save_yaml,
+)
 from cms_core.lint import Finding, Severity, has_errors, lint
 from cms_core.merge import MergeError, merge
 
@@ -27,13 +33,17 @@ def format_finding(finding: Finding) -> str:
     return f"{finding.severity.value} {finding.rule} {item_id}: {finding.message}"
 
 
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
+
+
 def summarize(findings: list[Finding]) -> str:
     counts = {severity: 0 for severity in Severity}
     for finding in findings:
         counts[finding.severity] += 1
     return (
-        f"{counts[Severity.ERROR]} errors, "
-        f"{counts[Severity.WARNING]} warnings, "
+        f"{_count(counts[Severity.ERROR], 'error')}, "
+        f"{_count(counts[Severity.WARNING], 'warning')}, "
         f"{counts[Severity.INFO]} info"
     )
 
@@ -49,18 +59,22 @@ def merge_command(
     core: Path,
     overlay: Path,
     out: Annotated[Path | None, typer.Option("--out")] = None,
+    force: Annotated[bool, typer.Option("--force")] = False,
 ) -> None:
+    if out is not None and out.is_dir():
+        typer.echo(f"{out} is a directory; give --out a file path", err=True)
+        raise typer.Exit(EXIT_BAD_INPUT)
+    if out is not None and out.exists() and not force:
+        typer.echo(f"{out} already exists; use --force to overwrite it", err=True)
+        raise typer.Exit(EXIT_BAD_INPUT)
     try:
         plan = merge(load_core(core), load_overlay(overlay))
     except (LoadError, MergeError) as error:
         raise _fail(error) from error
-    data = plan.model_dump(mode="json", exclude_defaults=True)
-    text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
     if out is None:
-        sys.stdout.write(text)
+        sys.stdout.write(dump_yaml(plan))
         return
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
+    save_yaml(plan, out)
 
 
 @app.command("lint")

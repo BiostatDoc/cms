@@ -6,7 +6,14 @@ from typing import Any
 import pytest
 import yaml
 from builders import package_data, with_changes
-from cms_core.io import LoadError, export_json_schema, load_core, load_overlay, save_yaml
+from cms_core.io import (
+    LoadError,
+    dump_yaml,
+    export_json_schema,
+    load_core,
+    load_overlay,
+    save_yaml,
+)
 from cms_core.overlay import SectionOverlay
 from cms_core.schema import CorePackage
 from cms_core.usernames import USERNAME_PATTERN
@@ -233,3 +240,29 @@ def test_export_json_schema(
         assert schema["properties"][name]["pattern"].startswith(start)
     if file_name == "section-overlay.schema.json":
         assert schema["properties"]["instructors"]["items"]["pattern"] == USERNAME_PATTERN
+
+
+@pytest.mark.parametrize(
+    ("model_class", "data", "needle"),
+    [
+        pytest.param(CorePackage, package_data(), "", id="core"),
+        pytest.param(SectionOverlay, overlay_data(), "", id="overlay"),
+        pytest.param(SectionOverlay, SPARSE_OVERLAY, "", id="overlay-with-defaults"),
+        pytest.param(
+            CorePackage,
+            with_changes(package_data(), ((("course", "title"), DASH_TITLE),)),
+            DASH_TITLE,
+            id="non-ascii-core",
+        ),
+    ],
+)
+def test_dump_yaml(model_class: type[BaseModel], data: dict[str, Any], needle: str) -> None:
+    # given
+    model = model_class.model_validate(data)
+
+    # when
+    text = dump_yaml(model)
+
+    # then
+    assert model_class.model_validate(yaml.safe_load(text)) == model
+    assert needle in text

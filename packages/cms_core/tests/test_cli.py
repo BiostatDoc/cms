@@ -42,14 +42,25 @@ def wrong_version_overlay(tmp_path: Path) -> str:
 
 
 @pytest.mark.parametrize(
-    ("overlay_kind", "expected_exit"),
+    ("overlay_kind", "out_kind", "force_flags", "expected_exit"),
     [
-        pytest.param("valid", 0, id="valid-section"),
-        pytest.param("missing", 2, id="missing-overlay"),
-        pytest.param("wrong-version", 2, id="merge-error"),
+        pytest.param("valid", "new", [], 0, id="valid-section"),
+        pytest.param("missing", "new", [], 2, id="missing-overlay"),
+        pytest.param("wrong-version", "new", [], 2, id="merge-error"),
+        pytest.param("valid", "file", [], 2, id="existing-out-file-refused"),
+        pytest.param("valid", "file", ["--force"], 0, id="force-overwrites-existing-out-file"),
+        pytest.param("valid", "new", ["--force"], 0, id="force-without-existing-out-file"),
+        pytest.param("valid", "directory", [], 2, id="out-is-a-directory"),
+        pytest.param("valid", "directory", ["--force"], 2, id="out-is-a-directory-with-force"),
     ],
 )
-def test_merge(overlay_kind: str, expected_exit: int, tmp_path: Path) -> None:
+def test_merge(
+    overlay_kind: str,
+    out_kind: str,
+    force_flags: list[str],
+    expected_exit: int,
+    tmp_path: Path,
+) -> None:
     # given
     overlays = {
         "valid": GOOD,
@@ -58,22 +69,32 @@ def test_merge(overlay_kind: str, expected_exit: int, tmp_path: Path) -> None:
     }
     arguments = ["merge", CORE, overlays[overlay_kind]]
     out = tmp_path / "new" / "folder" / "plan.yaml"
+    if out_kind == "file":
+        out.parent.mkdir(parents=True)
+        out.write_text("keep: me", encoding="utf-8")
+    if out_kind == "directory":
+        out.mkdir(parents=True)
 
     # when
     printed = RUNNER.invoke(app, arguments)
-    written = RUNNER.invoke(app, [*arguments, "--out", str(out)])
+    written = RUNNER.invoke(app, [*arguments, "--out", str(out), *force_flags])
 
     # then
     succeeded = expected_exit == 0
-    assert printed.exit_code == expected_exit
+    assert printed.exit_code == (0 if overlay_kind == "valid" else 2)
     assert written.exit_code == expected_exit
-    assert out.exists() is succeeded
-    assert bool(printed.stdout) is succeeded
-    assert bool(printed.stderr) is not succeeded
+    assert out.exists() is (succeeded or out_kind != "new")
     assert written.stdout == ""
+    assert bool(written.stderr) is not succeeded
     if succeeded:
         assert "weeks" in yaml.safe_load(printed.stdout)
         assert yaml.safe_load(out.read_text(encoding="utf-8")) == yaml.safe_load(printed.stdout)
+    if out_kind == "file" and not succeeded:
+        assert out.read_text(encoding="utf-8") == "keep: me"
+        assert str(out) in written.stderr
+        assert "--force" in written.stderr
+    if out_kind == "directory":
+        assert "is a directory" in written.stderr
 
 
 @pytest.mark.parametrize(
@@ -181,6 +202,18 @@ def test_format_finding(found: Finding, expected: str) -> None:
     [
         pytest.param([], "0 errors, 0 warnings, 0 info", id="empty"),
         pytest.param(
+            [finding(Severity.ERROR, "A")], "1 error, 0 warnings, 0 info", id="one-error"
+        ),
+        pytest.param(
+            [finding(Severity.WARNING, "A")], "0 errors, 1 warning, 0 info", id="one-warning"
+        ),
+        pytest.param(
+            [finding(Severity.WARNING, "A"), finding(Severity.WARNING, "B")],
+            "0 errors, 2 warnings, 0 info",
+            id="two-warnings",
+        ),
+        pytest.param([finding(Severity.INFO, "A")], "0 errors, 0 warnings, 1 info", id="one-info"),
+        pytest.param(
             [
                 finding(Severity.ERROR, "A"),
                 finding(Severity.ERROR, None),
@@ -189,7 +222,7 @@ def test_format_finding(found: Finding, expected: str) -> None:
                 finding(Severity.INFO, "D"),
                 finding(Severity.INFO, "E"),
             ],
-            "2 errors, 1 warnings, 3 info",
+            "2 errors, 1 warning, 3 info",
             id="mixed",
         ),
     ],
