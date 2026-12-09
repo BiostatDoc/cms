@@ -137,11 +137,9 @@ def test_schema_export(
     if layout == "disk-full":
         assert result.stderr == f"cannot write {out_dir}: disk full\n"
     if layout == "second-file-fails":
-        monkeypatch.undo()
         assert list(out_dir.iterdir()) == []
         assert (
-            result.stderr
-            == f"cannot write {out_dir / OVERLAY_SCHEMA}: Permission denied" + chr(10)
+            result.stderr == f"cannot write {out_dir / OVERLAY_SCHEMA}: Permission denied" + "\n"
         )
     if layout == "file":
         assert out_dir.read_text(encoding="utf-8") == "keep"
@@ -178,6 +176,7 @@ def wrong_version_overlay(tmp_path: Path) -> str:
         pytest.param("valid", "directory", [], 2, id="out-is-a-directory"),
         pytest.param("valid", "directory", ["--force"], 2, id="out-is-a-directory-with-force"),
         pytest.param("valid", "grandparent-file", [], 2, id="out-grandparent-is-a-file"),
+        pytest.param("valid", "old-plan-kept", ["--force"], 2, id="failed-write-keeps-old-plan"),
         pytest.param("valid", "disk-full", [], 2, id="write-error-without-a-name"),
         pytest.param("valid", "write-fails", [], 2, id="write-is-refused-by-the-system"),
         pytest.param("valid", "write-fails", ["--force"], 2, id="write-refused-with-force"),
@@ -206,6 +205,10 @@ def test_merge(
         out.write_text("keep: me", encoding="utf-8")
     if out_kind == "directory":
         out.mkdir(parents=True)
+    if out_kind == "old-plan-kept":
+        out.parent.mkdir(parents=True)
+        out.write_text("keep: me", encoding="utf-8")
+        fail_writes_named(monkeypatch, "plan.yaml")
     if out_kind in ("write-fails", "disk-full"):
         monkeypatch.setattr(
             "cms_core.cli.save_yaml", failing_write(out, nameless=out_kind == "disk-full")
@@ -226,7 +229,7 @@ def test_merge(
     succeeded = expected_exit == 0
     assert printed.exit_code == (0 if overlay_kind == "valid" else 2)
     assert written.exit_code == expected_exit
-    assert out.exists() is (succeeded or out_kind in ("file", "directory"))
+    assert out.exists() is (succeeded or out_kind in ("file", "directory", "old-plan-kept"))
     assert written.stdout == ""
     assert bool(written.stderr) is not succeeded
     if succeeded:
@@ -238,6 +241,10 @@ def test_merge(
         assert "--force" in written.stderr
     if out_kind == "directory":
         assert "is a directory" in written.stderr
+    if out_kind == "old-plan-kept":
+        assert out.read_text(encoding="utf-8") == "keep: me"
+        assert [item.name for item in out.parent.iterdir()] == ["plan.yaml"]
+        assert written.stderr == f"cannot write {out}: Permission denied" + "\n"
     if out_kind == "write-fails":
         assert written.stderr == f"cannot write {out}: Permission denied\n"
     if out_kind == "disk-full":

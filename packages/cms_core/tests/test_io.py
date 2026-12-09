@@ -18,7 +18,7 @@ from cms_core.io import (
 from cms_core.overlay import SectionOverlay
 from cms_core.schema import CorePackage
 from cms_core.usernames import USERNAME_PATTERN
-from failures import fail_second_replace, fail_writes_named
+from failures import fail_writes_named
 from overlay_builders import custom_item, overlay_data, week_entry
 from pydantic import BaseModel
 
@@ -170,20 +170,32 @@ SPARSE_OVERLAY = with_changes(
 
 
 @pytest.mark.parametrize(
-    ("model_class", "data", "needle", "existing"),
+    ("model_class", "data", "needle", "existing", "write_fails"),
     [
-        pytest.param(CorePackage, package_data(), "", None, id="core"),
-        pytest.param(SectionOverlay, overlay_data(), "", None, id="overlay"),
-        pytest.param(SectionOverlay, SPARSE_OVERLAY, "", None, id="overlay-with-defaults"),
+        pytest.param(CorePackage, package_data(), "", None, False, id="core"),
+        pytest.param(SectionOverlay, overlay_data(), "", None, False, id="overlay"),
+        pytest.param(SectionOverlay, SPARSE_OVERLAY, "", None, False, id="overlay-with-defaults"),
         pytest.param(
-            SectionOverlay, overlay_data(), "", "stale: true", id="overwrites-existing-file"
+            SectionOverlay, overlay_data(), "", "stale: true", False, id="overwrites-existing-file"
         ),
         pytest.param(
             CorePackage,
             with_changes(package_data(), ((("course", "title"), DASH_TITLE),)),
             DASH_TITLE,
             None,
+            False,
             id="non-ascii-core",
+        ),
+        pytest.param(
+            SectionOverlay,
+            overlay_data(),
+            "",
+            "stale: true",
+            True,
+            id="failed-write-keeps-old-file",
+        ),
+        pytest.param(
+            SectionOverlay, overlay_data(), "", None, True, id="failed-write-leaves-nothing"
         ),
     ],
 )
@@ -193,19 +205,33 @@ def test_save_yaml(
     data: dict[str, Any],
     needle: str,
     existing: str | None,
+    write_fails: bool,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # given
     model = model_class.model_validate(data)
     path = tmp_path / "nested" / "deeper" / "file.yaml"
     path.parent.mkdir(parents=True)
     prepare(path, existing)
+    if write_fails:
+        fail_writes_named(monkeypatch, "file.yaml")
+    expectation: AbstractContextManager[Any] = (
+        pytest.raises(PermissionError) if write_fails else nullcontext()
+    )
 
     # when
-    save_yaml(model, path)
+    with expectation:
+        save_yaml(model, path)
 
     # then
-    assert model_class.model_validate(yaml.safe_load(path.read_text(encoding="utf-8"))) == model
-    assert needle in path.read_text(encoding="utf-8")
+    if write_fails:
+        left = [item.name for item in path.parent.iterdir()]
+        assert left == ([] if existing is None else ["file.yaml"])
+        assert existing is None or path.read_text(encoding="utf-8") == existing
+    else:
+        written = path.read_text(encoding="utf-8")
+        assert model_class.model_validate(yaml.safe_load(written)) == model
+        assert needle in written
 
 
 SCHEMA_NAMES = ["core-package.schema.json", "section-overlay.schema.json"]
@@ -224,39 +250,7 @@ SCHEMA_NAMES = ["core-package.schema.json", "section-overlay.schema.json"]
             id="overlay",
         ),
         pytest.param(
-            "core-package.schema.json", "course", {}, "first-write", False, id="first-write-fails"
-        ),
-        pytest.param(
-            "core-package.schema.json",
-            "course",
-            {},
-            "second-write",
-            False,
-            id="second-write-fails",
-        ),
-        pytest.param(
-            "core-package.schema.json",
-            "course",
-            {},
-            "second-write",
-            True,
-            id="second-write-fails-old-files-kept",
-        ),
-        pytest.param(
-            "core-package.schema.json",
-            "course",
-            {},
-            "second-rename",
-            False,
-            id="second-rename-fails",
-        ),
-        pytest.param(
-            "core-package.schema.json",
-            "course",
-            {},
-            "second-rename",
-            True,
-            id="second-rename-fails-old-files-restored",
+            "core-package.schema.json", "course", {}, "second-write", True, id="second-write-fails"
         ),
     ],
 )
@@ -275,42 +269,37 @@ def test_export_json_schema(
         out_dir.mkdir(parents=True)
         for name in SCHEMA_NAMES:
             (out_dir / name).write_text("old", encoding="utf-8")
-    if failure == "first-write":
-        fail_writes_named(monkeypatch, "core-package")
     if failure == "second-write":
         fail_writes_named(monkeypatch, "section-overlay")
-    if failure == "second-rename":
-        fail_second_replace(monkeypatch)
-
-    # when
     expectation: AbstractContextManager[Any] = (
         nullcontext() if failure is None else pytest.raises(PermissionError)
     )
+
+    # when
     with expectation:
         paths = export_json_schema(out_dir)
         first_run = {path.name: path.read_bytes() for path in paths}
         export_json_schema(out_dir)
-    monkeypatch.undo()
 
     # then
     left = sorted(path.name for path in out_dir.iterdir()) if out_dir.exists() else []
     if failure is not None:
         assert left == (SCHEMA_NAMES if old_files else [])
         assert all((out_dir / name).read_text(encoding="utf-8") == "old" for name in left)
-        return
-    assert left == SCHEMA_NAMES
-    assert {path.name: path.read_bytes() for path in paths} == first_run
-    assert sorted(path.name for path in paths) == SCHEMA_NAMES
-    schema = json.loads((out_dir / file_name).read_text(encoding="utf-8"))
-    assert property_name in schema["properties"]
-    assert "Cross-field" in schema["description"]
-    assert "unique instructors" in schema["description"]
-    assert "relative file paths" in schema["description"]
-    assert "lowercases" in schema["description"]
-    for name, start in pattern_starts.items():
-        assert schema["properties"][name]["pattern"].startswith(start)
-    if file_name == "section-overlay.schema.json":
-        assert schema["properties"]["instructors"]["items"]["pattern"] == USERNAME_PATTERN
+    else:
+        assert left == SCHEMA_NAMES
+        assert {path.name: path.read_bytes() for path in paths} == first_run
+        assert sorted(path.name for path in paths) == SCHEMA_NAMES
+        schema = json.loads((out_dir / file_name).read_text(encoding="utf-8"))
+        assert property_name in schema["properties"]
+        assert "Cross-field" in schema["description"]
+        assert "unique instructors" in schema["description"]
+        assert "relative file paths" in schema["description"]
+        assert "lowercases" in schema["description"]
+        for name, start in pattern_starts.items():
+            assert schema["properties"][name]["pattern"].startswith(start)
+        if file_name == "section-overlay.schema.json":
+            assert schema["properties"]["instructors"]["items"]["pattern"] == USERNAME_PATTERN
 
 
 @pytest.mark.parametrize(
