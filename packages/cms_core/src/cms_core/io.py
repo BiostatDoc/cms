@@ -95,8 +95,31 @@ def schema_paths(out_dir: Path) -> list[Path]:
 def export_json_schema(out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = schema_paths(out_dir)
-    for (model_class, _), path in zip(SCHEMA_TARGETS, paths, strict=True):
-        schema = model_class.model_json_schema()
-        schema["description"] = SCHEMA_NOTE
-        path.write_text(json.dumps(schema, indent=2) + "\n", encoding="utf-8")
+    staged = [path.with_name(path.name + ".tmp") for path in paths]
+    created: list[Path] = []
+    previous: dict[Path, bytes] = {}
+    try:
+        for (model_class, _), staged_path, path in zip(SCHEMA_TARGETS, staged, paths, strict=True):
+            schema = model_class.model_json_schema()
+            schema["description"] = SCHEMA_NOTE
+            try:
+                staged_path.write_text(json.dumps(schema, indent=2) + "\n", encoding="utf-8")
+            except OSError as error:
+                error.filename = str(path)
+                raise
+        for staged_path, path in zip(staged, paths, strict=True):
+            if path.exists():
+                previous[path] = path.read_bytes()
+            else:
+                created.append(path)
+            staged_path.replace(path)
+    except BaseException:
+        for path in created:
+            path.unlink(missing_ok=True)
+        for path, content in previous.items():
+            path.write_bytes(content)
+        raise
+    finally:
+        for staged_path in staged:
+            staged_path.unlink(missing_ok=True)
     return paths

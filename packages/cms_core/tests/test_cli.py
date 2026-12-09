@@ -6,6 +6,7 @@ import pytest
 import yaml
 from cms_core.cli import app, format_finding, summarize
 from cms_core.lint import Finding, Severity
+from failures import fail_writes_named
 from typer.testing import CliRunner
 
 EXAMPLES = Path(__file__).resolve().parents[3] / "examples" / "bios700"
@@ -61,6 +62,14 @@ def failing_write(target: Path, nameless: bool = False) -> Callable[..., NoRetur
         pytest.param(
             "disk-full", [], [], 2, ["cannot write", "disk full"], id="write-error-without-a-name"
         ),
+        pytest.param(
+            "second-file-fails",
+            [],
+            [],
+            2,
+            ["cannot write", "Permission denied"],
+            id="second-file-fails-leaves-nothing",
+        ),
         pytest.param("schema-dir", [], [], 2, ["is a directory"], id="schema-path-is-a-directory"),
         pytest.param(
             "schema-dir", [], ["--force"], 2, ["is a directory"], id="schema-path-directory-force"
@@ -81,6 +90,9 @@ def test_schema_export(
 ) -> None:
     # given
     out_dir = tmp_path / "schemas"
+    if layout == "second-file-fails":
+        out_dir.mkdir()
+        fail_writes_named(monkeypatch, "section-overlay")
     if layout in ("write-fails", "disk-full"):
         out_dir.mkdir()
         monkeypatch.setattr(
@@ -124,6 +136,13 @@ def test_schema_export(
         assert result.stderr == f"cannot write {out_dir / CORE_SCHEMA}: Permission denied\n"
     if layout == "disk-full":
         assert result.stderr == f"cannot write {out_dir}: disk full\n"
+    if layout == "second-file-fails":
+        monkeypatch.undo()
+        assert list(out_dir.iterdir()) == []
+        assert (
+            result.stderr
+            == f"cannot write {out_dir / OVERLAY_SCHEMA}: Permission denied" + chr(10)
+        )
     if layout == "file":
         assert out_dir.read_text(encoding="utf-8") == "keep"
     if layout in ("parent-file", "grandparent-file"):

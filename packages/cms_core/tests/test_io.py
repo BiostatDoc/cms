@@ -18,6 +18,7 @@ from cms_core.io import (
 from cms_core.overlay import SectionOverlay
 from cms_core.schema import CorePackage
 from cms_core.usernames import USERNAME_PATTERN
+from failures import fail_second_replace, fail_writes_named
 from overlay_builders import custom_item, overlay_data, week_entry
 from pydantic import BaseModel
 
@@ -207,30 +208,99 @@ def test_save_yaml(
     assert needle in path.read_text(encoding="utf-8")
 
 
+SCHEMA_NAMES = ["core-package.schema.json", "section-overlay.schema.json"]
+
+
 @pytest.mark.parametrize(
-    ("file_name", "property_name", "pattern_starts"),
+    ("file_name", "property_name", "pattern_starts", "failure", "old_files"),
     [
-        pytest.param("core-package.schema.json", "course", {}, id="core"),
-        pytest.param("section-overlay.schema.json", "term", {"term": "^[0-9]{4}-"}, id="overlay"),
+        pytest.param("core-package.schema.json", "course", {}, None, False, id="core"),
+        pytest.param(
+            "section-overlay.schema.json",
+            "term",
+            {"term": "^[0-9]{4}-"},
+            None,
+            False,
+            id="overlay",
+        ),
+        pytest.param(
+            "core-package.schema.json", "course", {}, "first-write", False, id="first-write-fails"
+        ),
+        pytest.param(
+            "core-package.schema.json",
+            "course",
+            {},
+            "second-write",
+            False,
+            id="second-write-fails",
+        ),
+        pytest.param(
+            "core-package.schema.json",
+            "course",
+            {},
+            "second-write",
+            True,
+            id="second-write-fails-old-files-kept",
+        ),
+        pytest.param(
+            "core-package.schema.json",
+            "course",
+            {},
+            "second-rename",
+            False,
+            id="second-rename-fails",
+        ),
+        pytest.param(
+            "core-package.schema.json",
+            "course",
+            {},
+            "second-rename",
+            True,
+            id="second-rename-fails-old-files-restored",
+        ),
     ],
 )
 def test_export_json_schema(
-    tmp_path: Path, file_name: str, property_name: str, pattern_starts: dict[str, str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    file_name: str,
+    property_name: str,
+    pattern_starts: dict[str, str],
+    failure: str | None,
+    old_files: bool,
 ) -> None:
     # given
     out_dir = tmp_path / "schemas" / "v1"
+    if old_files:
+        out_dir.mkdir(parents=True)
+        for name in SCHEMA_NAMES:
+            (out_dir / name).write_text("old", encoding="utf-8")
+    if failure == "first-write":
+        fail_writes_named(monkeypatch, "core-package")
+    if failure == "second-write":
+        fail_writes_named(monkeypatch, "section-overlay")
+    if failure == "second-rename":
+        fail_second_replace(monkeypatch)
 
     # when
-    paths = export_json_schema(out_dir)
-    first_run = {path.name: path.read_bytes() for path in paths}
-    export_json_schema(out_dir)
+    expectation: AbstractContextManager[Any] = (
+        nullcontext() if failure is None else pytest.raises(PermissionError)
+    )
+    with expectation:
+        paths = export_json_schema(out_dir)
+        first_run = {path.name: path.read_bytes() for path in paths}
+        export_json_schema(out_dir)
+    monkeypatch.undo()
 
     # then
+    left = sorted(path.name for path in out_dir.iterdir()) if out_dir.exists() else []
+    if failure is not None:
+        assert left == (SCHEMA_NAMES if old_files else [])
+        assert all((out_dir / name).read_text(encoding="utf-8") == "old" for name in left)
+        return
+    assert left == SCHEMA_NAMES
     assert {path.name: path.read_bytes() for path in paths} == first_run
-    assert sorted(path.name for path in paths) == [
-        "core-package.schema.json",
-        "section-overlay.schema.json",
-    ]
+    assert sorted(path.name for path in paths) == SCHEMA_NAMES
     schema = json.loads((out_dir / file_name).read_text(encoding="utf-8"))
     assert property_name in schema["properties"]
     assert "Cross-field" in schema["description"]
