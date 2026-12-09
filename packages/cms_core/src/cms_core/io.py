@@ -82,17 +82,21 @@ def save_yaml(model: BaseModel, path: Path) -> None:
     path.write_text(dump_yaml(model), encoding="utf-8")
 
 
+SCHEMA_TARGETS = [
+    (CorePackage, "core-package.schema.json"),
+    (SectionOverlay, "section-overlay.schema.json"),
+]
+
+
+def schema_paths(out_dir: Path) -> list[Path]:
+    return [out_dir / file_name for _, file_name in SCHEMA_TARGETS]
+
+
 def export_json_schema(out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    targets = [
-        (CorePackage, "core-package.schema.json"),
-        (SectionOverlay, "section-overlay.schema.json"),
-    ]
-    paths = []
-    for model_class, file_name in targets:
+    paths = schema_paths(out_dir)
+    for (model_class, _), path in zip(SCHEMA_TARGETS, paths, strict=True):
         schema = model_class.model_json_schema()
         schema["description"] = SCHEMA_NOTE
-        path = out_dir / file_name
         path.write_text(json.dumps(schema, indent=2) + "\n", encoding="utf-8")
-        paths.append(path)
     return paths

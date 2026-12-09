@@ -11,6 +11,7 @@ from cms_core.io import (
     load_core,
     load_overlay,
     save_yaml,
+    schema_paths,
 )
 from cms_core.lint import Finding, Severity, has_errors, lint
 from cms_core.merge import MergeError, merge
@@ -49,7 +50,15 @@ def summarize(findings: list[Finding]) -> str:
 
 
 @schema_app.command("export")
-def schema_export(out_dir: Path) -> None:
+def schema_export(
+    out_dir: Path,
+    force: Annotated[bool, typer.Option("--force")] = False,
+) -> None:
+    existing = [path for path in schema_paths(out_dir) if path.exists()]
+    if existing and not force:
+        names = ", ".join(str(path) for path in existing)
+        typer.echo(f"{names} already present; use --force to overwrite", err=True)
+        raise typer.Exit(EXIT_BAD_INPUT)
     for path in export_json_schema(out_dir):
         typer.echo(str(path))
 
