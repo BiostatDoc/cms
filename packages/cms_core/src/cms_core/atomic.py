@@ -2,6 +2,7 @@ from contextlib import suppress
 from pathlib import Path
 
 STAGING_SUFFIX = ".tmp"
+UNRESTORED_NOTE_PREFIX = "not restored: "
 
 
 def write_files_atomically(contents: dict[Path, str]) -> None:
@@ -40,7 +41,7 @@ def write_files_atomically(contents: dict[Path, str]) -> None:
             except OSError:
                 stuck.append(path)
         if stuck:
-            error.add_note("not restored: " + ", ".join(str(path) for path in stuck))
+            error.add_note(UNRESTORED_NOTE_PREFIX + ", ".join(str(path) for path in stuck))
         raise
     finally:
         for staged_path in staged:
