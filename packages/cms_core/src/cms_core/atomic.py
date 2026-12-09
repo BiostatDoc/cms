@@ -1,3 +1,4 @@
+from contextlib import suppress
 from pathlib import Path
 
 STAGING_SUFFIX = ".tmp"
@@ -20,12 +21,18 @@ def write_files_atomically(contents: dict[Path, str]) -> None:
                 previous[path] = path.read_bytes()
             else:
                 created.append(path)
-            staged_path.replace(path)
+            try:
+                staged_path.replace(path)
+            except OSError as error:
+                error.filename = str(path)
+                raise
     except BaseException:
         for path in created:
-            path.unlink(missing_ok=True)
+            with suppress(OSError):
+                path.unlink(missing_ok=True)
         for path, content in previous.items():
-            path.write_bytes(content)
+            with suppress(OSError):
+                path.write_bytes(content)
         raise
     finally:
         for staged_path in staged:

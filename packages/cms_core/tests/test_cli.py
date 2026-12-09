@@ -6,7 +6,7 @@ import pytest
 import yaml
 from cms_core.cli import app, format_finding, summarize
 from cms_core.lint import Finding, Severity
-from failures import fail_writes_named
+from failures import fail_replace_number, fail_writes_named
 from typer.testing import CliRunner
 
 EXAMPLES = Path(__file__).resolve().parents[3] / "examples" / "bios700"
@@ -177,6 +177,7 @@ def wrong_version_overlay(tmp_path: Path) -> str:
         pytest.param("valid", "directory", ["--force"], 2, id="out-is-a-directory-with-force"),
         pytest.param("valid", "grandparent-file", [], 2, id="out-grandparent-is-a-file"),
         pytest.param("valid", "old-plan-kept", ["--force"], 2, id="failed-write-keeps-old-plan"),
+        pytest.param("valid", "rename-fails", ["--force"], 2, id="failed-rename-keeps-old-plan"),
         pytest.param("valid", "disk-full", [], 2, id="write-error-without-a-name"),
         pytest.param("valid", "write-fails", [], 2, id="write-is-refused-by-the-system"),
         pytest.param("valid", "write-fails", ["--force"], 2, id="write-refused-with-force"),
@@ -205,10 +206,13 @@ def test_merge(
         out.write_text("keep: me", encoding="utf-8")
     if out_kind == "directory":
         out.mkdir(parents=True)
-    if out_kind == "old-plan-kept":
+    if out_kind in ("old-plan-kept", "rename-fails"):
         out.parent.mkdir(parents=True)
         out.write_text("keep: me", encoding="utf-8")
+    if out_kind == "old-plan-kept":
         fail_writes_named(monkeypatch, "plan.yaml")
+    if out_kind == "rename-fails":
+        fail_replace_number(monkeypatch, 1)
     if out_kind in ("write-fails", "disk-full"):
         monkeypatch.setattr(
             "cms_core.cli.save_yaml", failing_write(out, nameless=out_kind == "disk-full")
@@ -229,7 +233,8 @@ def test_merge(
     succeeded = expected_exit == 0
     assert printed.exit_code == (0 if overlay_kind == "valid" else 2)
     assert written.exit_code == expected_exit
-    assert out.exists() is (succeeded or out_kind in ("file", "directory", "old-plan-kept"))
+    kept_kinds = ("file", "directory", "old-plan-kept", "rename-fails")
+    assert out.exists() is (succeeded or out_kind in kept_kinds)
     assert written.stdout == ""
     assert bool(written.stderr) is not succeeded
     if succeeded:
@@ -241,7 +246,7 @@ def test_merge(
         assert "--force" in written.stderr
     if out_kind == "directory":
         assert "is a directory" in written.stderr
-    if out_kind == "old-plan-kept":
+    if out_kind in ("old-plan-kept", "rename-fails"):
         assert out.read_text(encoding="utf-8") == "keep: me"
         assert [item.name for item in out.parent.iterdir()] == ["plan.yaml"]
         assert written.stderr == f"cannot write {out}: Permission denied" + "\n"

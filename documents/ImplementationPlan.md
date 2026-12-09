@@ -92,6 +92,8 @@ never imports Playwright or any LMS code.
   messages.
 - `io.py`: `load_core(path)`, `load_overlay(path)`, `dump_yaml(model)`,
   `save_yaml(model, path)`, `schema_paths(out_dir)`, `export_json_schema(out_dir)`.
+- `atomic.py`: `write_files_atomically(contents)`, all-or-nothing file writes used by
+  `save_yaml` and `export_json_schema`.
 - `merge.py`: `merge(core, overlay) -> SectionPlan`.
 - `lint/`: one file per rule; `lint(plan, core, related_cores) -> list[Finding]`.
 - `package/` (Phase 5): `build_common_cartridge(plan, out_path)`.
