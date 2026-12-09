@@ -49,6 +49,12 @@ def summarize(findings: list[Finding]) -> str:
     )
 
 
+def _write_failure(error: OSError, target: Path) -> typer.Exit:
+    path = error.filename or target
+    typer.echo(f"cannot write {path}: {error.strerror or error}", err=True)
+    return typer.Exit(EXIT_BAD_INPUT)
+
+
 def _require_directory_ancestors(folder: Path) -> None:
     for candidate in [folder, *folder.parents]:
         if candidate.exists():
@@ -74,7 +80,11 @@ def schema_export(
         names = ", ".join(str(path) for path in existing)
         typer.echo(f"{names} already present; use --force to overwrite", err=True)
         raise typer.Exit(EXIT_BAD_INPUT)
-    for path in export_json_schema(out_dir):
+    try:
+        written = export_json_schema(out_dir)
+    except OSError as error:
+        raise _write_failure(error, out_dir) from error
+    for path in written:
         typer.echo(str(path))
 
 
@@ -100,7 +110,10 @@ def merge_command(
     if out is None:
         sys.stdout.write(dump_yaml(plan))
         return
-    save_yaml(plan, out)
+    try:
+        save_yaml(plan, out)
+    except OSError as error:
+        raise _write_failure(error, out) from error
 
 
 @app.command("lint")
