@@ -1,4 +1,6 @@
+from collections.abc import Callable
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 import yaml
@@ -16,6 +18,15 @@ RUNNER = CliRunner()
 CORE_SCHEMA = "core-package.schema.json"
 OVERLAY_SCHEMA = "section-overlay.schema.json"
 BOTH_SCHEMAS = [CORE_SCHEMA, OVERLAY_SCHEMA]
+
+
+def failing_write(target: Path, nameless: bool = False) -> Callable[..., NoReturn]:
+    def fail(*_arguments: object, **_keywords: object) -> NoReturn:
+        if nameless:
+            raise OSError("disk full")
+        raise PermissionError(13, "Permission denied", str(target))
+
+    return fail
 
 
 @pytest.mark.parametrize(
@@ -39,6 +50,17 @@ BOTH_SCHEMAS = [CORE_SCHEMA, OVERLAY_SCHEMA]
         pytest.param(
             "grandparent-file", [], [], 2, ["is not a directory"], id="grandparent-is-a-file"
         ),
+        pytest.param(
+            "write-fails",
+            [],
+            [],
+            2,
+            ["cannot write", "Permission denied"],
+            id="write-is-refused-by-the-system",
+        ),
+        pytest.param(
+            "disk-full", [], [], 2, ["cannot write", "disk full"], id="write-error-without-a-name"
+        ),
         pytest.param("schema-dir", [], [], 2, ["is a directory"], id="schema-path-is-a-directory"),
         pytest.param(
             "schema-dir", [], ["--force"], 2, ["is a directory"], id="schema-path-directory-force"
@@ -55,9 +77,16 @@ def test_schema_export(
     expected_exit: int,
     expected_in_stderr: list[str],
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # given
     out_dir = tmp_path / "schemas"
+    if layout in ("write-fails", "disk-full"):
+        out_dir.mkdir()
+        monkeypatch.setattr(
+            "cms_core.cli.export_json_schema",
+            failing_write(out_dir / CORE_SCHEMA, nameless=layout == "disk-full"),
+        )
     if layout == "file":
         out_dir.write_text("keep", encoding="utf-8")
     if layout in ("parent-file", "grandparent-file"):
@@ -91,6 +120,10 @@ def test_schema_export(
     else:
         assert result.stdout == ""
         assert result.stderr != ""
+    if layout == "write-fails":
+        assert result.stderr == f"cannot write {out_dir / CORE_SCHEMA}: Permission denied\n"
+    if layout == "disk-full":
+        assert result.stderr == f"cannot write {out_dir}: disk full\n"
     if layout == "file":
         assert out_dir.read_text(encoding="utf-8") == "keep"
     if layout in ("parent-file", "grandparent-file"):
@@ -126,6 +159,9 @@ def wrong_version_overlay(tmp_path: Path) -> str:
         pytest.param("valid", "directory", [], 2, id="out-is-a-directory"),
         pytest.param("valid", "directory", ["--force"], 2, id="out-is-a-directory-with-force"),
         pytest.param("valid", "grandparent-file", [], 2, id="out-grandparent-is-a-file"),
+        pytest.param("valid", "disk-full", [], 2, id="write-error-without-a-name"),
+        pytest.param("valid", "write-fails", [], 2, id="write-is-refused-by-the-system"),
+        pytest.param("valid", "write-fails", ["--force"], 2, id="write-refused-with-force"),
         pytest.param("valid", "parent-file", [], 2, id="out-parent-is-a-file"),
         pytest.param("valid", "parent-file", ["--force"], 2, id="out-parent-is-a-file-with-force"),
     ],
@@ -136,6 +172,7 @@ def test_merge(
     force_flags: list[str],
     expected_exit: int,
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # given
     overlays = {
@@ -150,6 +187,10 @@ def test_merge(
         out.write_text("keep: me", encoding="utf-8")
     if out_kind == "directory":
         out.mkdir(parents=True)
+    if out_kind in ("write-fails", "disk-full"):
+        monkeypatch.setattr(
+            "cms_core.cli.save_yaml", failing_write(out, nameless=out_kind == "disk-full")
+        )
     blocker = tmp_path / "new" / "folder"
     if out_kind == "parent-file":
         blocker.parent.mkdir()
@@ -178,6 +219,10 @@ def test_merge(
         assert "--force" in written.stderr
     if out_kind == "directory":
         assert "is a directory" in written.stderr
+    if out_kind == "write-fails":
+        assert written.stderr == f"cannot write {out}: Permission denied\n"
+    if out_kind == "disk-full":
+        assert written.stderr == f"cannot write {out}: disk full\n"
     if out_kind in ("parent-file", "grandparent-file"):
         assert blocker.read_text(encoding="utf-8") == "keep"
         assert f"{blocker} is not a directory" in written.stderr
