@@ -44,7 +44,7 @@ def related_package() -> CorePackage:
                 (("custom_assessments", 0, "weight"), 1.0),
             ),
             [],
-            [("warning", "A01")],
+            [("warning", "A01"), ("warning", "R01")],
             id="warning-only",
         ),
         pytest.param(
@@ -57,6 +57,7 @@ def related_package() -> CorePackage:
                 ("error", "LO02"),
                 ("error", "M01"),
                 ("warning", "LO02"),
+                ("warning", "R01"),
             ],
             id="errors-sorted-by-item-id",
         ),
@@ -64,7 +65,13 @@ def related_package() -> CorePackage:
             ((("assessments", 0, "locked"), False),),
             ((("schedule",), [week_entry(1, ["M01"])]),),
             [],
-            [("error", None), ("error", "LO02"), ("warning", "A01"), ("warning", "LO02")],
+            [
+                ("error", None),
+                ("error", "LO02"),
+                ("warning", "A01"),
+                ("warning", "LO02"),
+                ("warning", "R01"),
+            ],
             id="errors-before-warnings",
         ),
         pytest.param(

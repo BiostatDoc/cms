@@ -1,7 +1,7 @@
 from typing import Any
 
 import pytest
-from builders import package_data, with_changes
+from builders import POINTS_RANGE, package_data, rubric, with_changes
 from cms_core.lint.completeness import check_completeness
 from cms_core.lint.findings import Finding, Severity
 from cms_core.merge import merge
@@ -35,10 +35,37 @@ TWO_MATERIALS: Changes = (
     ),
 )
 NO_SCHEDULE: Changes = ((("schedule",), []), (("custom_assessments",), []))
+SHARED_RUBRIC: Changes = (
+    *COMPLETE_CORE,
+    (
+        ("assessments",),
+        [
+            package_data()["assessments"][0],
+            {
+                "id": "A02",
+                "title": "Homework 2",
+                "kind": "assignment",
+                "rubric": "R01",
+                "locked": False,
+            },
+        ],
+    ),
+)
 
 
 def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
     return Finding(rule="completeness", severity=severity, item_id=rule_id, message=text)
+
+
+def unused_rubric(rubric_id: str) -> Finding:
+    return finding(
+        rubric_id,
+        Severity.WARNING,
+        f"rubric {rubric_id} (Describing data) is not used by any assessment in the section plan",
+    )
+
+
+UNUSED_RUBRIC = unused_rubric("R01")
 
 
 @pytest.mark.parametrize(
@@ -53,7 +80,8 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                     "A01",
                     Severity.ERROR,
                     "locked assessment A01 (Homework 1) is not in the section plan",
-                )
+                ),
+                UNUSED_RUBRIC,
             ],
             id="missing-locked-assessment",
         ),
@@ -83,7 +111,8 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                     "A01",
                     Severity.WARNING,
                     "unlocked assessment A01 (Homework 1) is not in the section plan",
-                )
+                ),
+                UNUSED_RUBRIC,
             ],
             id="missing-unlocked-assessment",
         ),
@@ -207,6 +236,7 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                     "learning outcome LO02 (Data summarization) "
                     "has no linked item in the section plan",
                 ),
+                UNUSED_RUBRIC,
             ],
             id="empty-plan-reports-everything",
         ),
@@ -230,6 +260,67 @@ def finding(rule_id: str | None, severity: Severity, text: str) -> Finding:
                 ),
             ],
             id="unlocked-missing-still-leaves-outcome-uncovered",
+        ),
+        pytest.param(COMPLETE_CORE, (), [], id="rubric-used-by-placed-assessment"),
+        pytest.param(UNLOCKED_ASSESSMENT, (), [], id="rubric-used-by-placed-unlocked-assessment"),
+        pytest.param(
+            (*COMPLETE_CORE, (("assessments", 0, "rubric"), None)),
+            (),
+            [UNUSED_RUBRIC],
+            id="rubric-named-by-no-assessment",
+        ),
+        pytest.param(
+            (
+                *COMPLETE_CORE,
+                (
+                    ("rubrics",),
+                    [
+                        rubric("points_range", POINTS_RANGE, "R01"),
+                        rubric("points_range", POINTS_RANGE, "R02"),
+                    ],
+                ),
+            ),
+            (),
+            [unused_rubric("R02")],
+            id="two-rubrics-one-unused",
+        ),
+        pytest.param(
+            (
+                *COMPLETE_CORE,
+                (("assessments", 0, "rubric"), None),
+                (
+                    ("rubrics",),
+                    [
+                        rubric("points_range", POINTS_RANGE, "R02"),
+                        rubric("points_range", POINTS_RANGE, "R01"),
+                    ],
+                ),
+            ),
+            (),
+            [unused_rubric("R02"), unused_rubric("R01")],
+            id="unused-rubrics-follow-core-order",
+        ),
+        pytest.param(
+            (
+                *COMPLETE_CORE,
+                (("assessments", 0, "rubric"), None),
+                (("rubrics",), []),
+            ),
+            (),
+            [],
+            id="core-without-rubrics",
+        ),
+        pytest.param(
+            SHARED_RUBRIC,
+            (),
+            [
+                finding(
+                    "A02",
+                    Severity.WARNING,
+                    "unlocked assessment A02 (Homework 2) is not in the section plan",
+                )
+            ],
+            id="rubric-shared-one-placed",
         ),
     ],
 )
