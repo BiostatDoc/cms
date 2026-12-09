@@ -21,7 +21,7 @@ def lint(
         *check_placement(plan, core),
         *check_cross_course(plan, core, related),
         *check_weights(plan),
-        *check_lo_coverage(core),
+        *check_lo_coverage(plan, core),
         *report_accreditation_artifacts(plan),
     ]
     return sorted(
