@@ -19,28 +19,46 @@ BOTH_SCHEMAS = [CORE_SCHEMA, OVERLAY_SCHEMA]
 
 
 @pytest.mark.parametrize(
-    ("existing", "force_flags", "expected_exit", "folder_exists"),
+    ("layout", "existing", "force_flags", "expected_exit", "expected_in_stderr"),
     [
-        pytest.param([], [], 0, False, id="missing-folder-is-created"),
-        pytest.param([], [], 0, True, id="empty-folder"),
-        pytest.param([], ["--force"], 0, True, id="force-without-existing-files"),
-        pytest.param([CORE_SCHEMA], [], 2, True, id="existing-core-schema-refused"),
-        pytest.param([OVERLAY_SCHEMA], [], 2, True, id="existing-overlay-schema-refused"),
-        pytest.param(BOTH_SCHEMAS, [], 2, True, id="both-existing-refused"),
-        pytest.param(BOTH_SCHEMAS, ["--force"], 0, True, id="force-overwrites"),
+        pytest.param("missing", [], [], 0, [], id="missing-folder-is-created"),
+        pytest.param("folder", [], [], 0, [], id="empty-folder"),
+        pytest.param("folder", [], ["--force"], 0, [], id="force-without-existing-files"),
+        pytest.param("folder", [CORE_SCHEMA], [], 2, ["--force"], id="existing-core-refused"),
+        pytest.param(
+            "folder", [OVERLAY_SCHEMA], [], 2, ["--force"], id="existing-overlay-refused"
+        ),
+        pytest.param("folder", BOTH_SCHEMAS, [], 2, ["--force"], id="both-existing-refused"),
+        pytest.param("folder", BOTH_SCHEMAS, ["--force"], 0, [], id="force-overwrites"),
+        pytest.param("file", [], [], 2, ["is not a directory"], id="out-dir-is-a-file"),
+        pytest.param("file", [], ["--force"], 2, ["is not a directory"], id="out-dir-file-force"),
+        pytest.param("schema-dir", [], [], 2, ["is a directory"], id="schema-path-is-a-directory"),
+        pytest.param(
+            "schema-dir", [], ["--force"], 2, ["is a directory"], id="schema-path-directory-force"
+        ),
+        pytest.param(
+            "overlay-dir", [], [], 2, ["is a directory"], id="overlay-path-is-a-directory"
+        ),
     ],
 )
 def test_schema_export(
+    layout: str,
     existing: list[str],
     force_flags: list[str],
     expected_exit: int,
-    folder_exists: bool,
+    expected_in_stderr: list[str],
     tmp_path: Path,
 ) -> None:
     # given
     out_dir = tmp_path / "schemas"
-    if folder_exists:
+    if layout == "file":
+        out_dir.write_text("keep", encoding="utf-8")
+    if layout in ("folder", "schema-dir", "overlay-dir"):
         out_dir.mkdir()
+    if layout == "schema-dir":
+        (out_dir / CORE_SCHEMA).mkdir()
+    if layout == "overlay-dir":
+        (out_dir / OVERLAY_SCHEMA).mkdir()
     for name in existing:
         (out_dir / name).write_text("keep", encoding="utf-8")
 
@@ -48,22 +66,29 @@ def test_schema_export(
     result = RUNNER.invoke(app, ["schema", "export", str(out_dir), *force_flags])
 
     # then
-    written = sorted(path.name for path in out_dir.iterdir())
-    kept = sorted(
-        path.name for path in out_dir.iterdir() if path.read_text(encoding="utf-8") == "keep"
-    )
     assert result.exit_code == expected_exit
+    assert all(text in result.stderr for text in expected_in_stderr)
     if expected_exit == 0:
-        assert written == BOTH_SCHEMAS
+        kept = [
+            path.name for path in out_dir.iterdir() if path.read_text(encoding="utf-8") == "keep"
+        ]
+        assert sorted(path.name for path in out_dir.iterdir()) == BOTH_SCHEMAS
         assert kept == []
         assert result.stdout.split() == [str(out_dir / name) for name in BOTH_SCHEMAS]
         assert result.stderr == ""
     else:
-        assert written == sorted(existing)
-        assert kept == sorted(existing)
-        assert all(str(out_dir / name) in result.stderr for name in existing)
-        assert "--force" in result.stderr
         assert result.stdout == ""
+        assert result.stderr != ""
+    if layout == "file":
+        assert out_dir.read_text(encoding="utf-8") == "keep"
+    if layout == "schema-dir":
+        assert sorted(path.name for path in out_dir.iterdir()) == [CORE_SCHEMA]
+    if layout == "overlay-dir":
+        assert sorted(path.name for path in out_dir.iterdir()) == [OVERLAY_SCHEMA]
+    if layout == "folder" and expected_exit == 2:
+        assert sorted(path.name for path in out_dir.iterdir()) == sorted(existing)
+        assert all(str(out_dir / name) in result.stderr for name in existing)
+        assert all((out_dir / name).read_text(encoding="utf-8") == "keep" for name in existing)
 
 
 def wrong_version_overlay(tmp_path: Path) -> str:

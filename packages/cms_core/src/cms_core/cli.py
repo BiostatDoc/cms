@@ -54,7 +54,15 @@ def schema_export(
     out_dir: Path,
     force: Annotated[bool, typer.Option("--force")] = False,
 ) -> None:
-    existing = [path for path in schema_paths(out_dir) if path.exists()]
+    if out_dir.exists() and not out_dir.is_dir():
+        typer.echo(f"{out_dir} is not a directory", err=True)
+        raise typer.Exit(EXIT_BAD_INPUT)
+    targets = schema_paths(out_dir)
+    for path in targets:
+        if path.is_dir():
+            typer.echo(f"{path} is a directory", err=True)
+            raise typer.Exit(EXIT_BAD_INPUT)
+    existing = [path for path in targets if path.exists()]
     if existing and not force:
         names = ", ".join(str(path) for path in existing)
         typer.echo(f"{names} already present; use --force to overwrite", err=True)
