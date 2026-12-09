@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from cms_core.atomic import write_files_atomically
+from cms_core.atomic import UNRESTORED_NOTE_PREFIX, write_files_atomically
 from failures import (
     fail_replace_number,
     fail_restores_named,
@@ -111,5 +111,5 @@ def test_write_files_atomically(
         assert Path(raised.value.filename).name == "b.txt"
     if failure is not None:
         stuck = ", ".join(str(tmp_path / name) for name in stuck_names)
-        expected_notes = [f"not restored: {stuck}"] if stuck_names else []
+        expected_notes = [f"{UNRESTORED_NOTE_PREFIX}{stuck}"] if stuck_names else []
         assert getattr(raised.value, "__notes__", []) == expected_notes
