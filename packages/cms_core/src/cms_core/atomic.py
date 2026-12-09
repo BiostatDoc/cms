@@ -25,15 +25,24 @@ def write_files_atomically(contents: dict[Path, str]) -> None:
                 staged_path.replace(path)
             except OSError as error:
                 error.filename = str(path)
+                error.filename2 = None
                 raise
-    except BaseException:
+    except BaseException as error:
+        stuck: list[Path] = []
         for path in created:
-            with suppress(OSError):
+            try:
                 path.unlink(missing_ok=True)
+            except OSError:
+                stuck.append(path)
         for path, content in previous.items():
-            with suppress(OSError):
+            try:
                 path.write_bytes(content)
+            except OSError:
+                stuck.append(path)
+        if stuck:
+            error.add_note("not restored: " + ", ".join(str(path) for path in stuck))
         raise
     finally:
         for staged_path in staged:
-            staged_path.unlink(missing_ok=True)
+            with suppress(OSError):
+                staged_path.unlink(missing_ok=True)
