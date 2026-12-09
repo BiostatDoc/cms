@@ -251,7 +251,7 @@ to the linter, syllabus generator, package builder and drift audit.
 | Completeness | Every core LO, locked material and locked assessment appears in the plan exactly once; a core rubric that no planned assessment uses is a warning | error |
 | Placement | Each core item sits inside its `earliest_week`/`latest_week` window and after its `after` items | error |
 | Cross-course | `cross_course_rules` items are scheduled by `by_week`; rules from related courses are checked too | error |
-| LO coverage | Every LO has at least one assessment with a rubric | warning |
+| LO coverage | Every LO has at least one assessment with a rubric in the section plan | warning |
 | Weights | Assessment weights sum to 1.0 (within 0.001) | error |
 | Accreditation artifacts | Lists every item tagged `accreditation_artifact` with its week and LOs, for the harvest step | info |
 
