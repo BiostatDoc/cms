@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from cms_core.atomic import STAGING_SUFFIX
 
 
 def fail_writes_named(monkeypatch: pytest.MonkeyPatch, fragment: str) -> None:
@@ -58,7 +59,7 @@ def fail_staging_unlinks(monkeypatch: pytest.MonkeyPatch) -> None:
     real_unlink = Path.unlink
 
     def unlink(self: Path, missing_ok: bool = False) -> None:
-        if self.suffix == ".tmp":
+        if self.name.endswith(STAGING_SUFFIX):
             raise PermissionError(13, "Permission denied", str(self))
         real_unlink(self, missing_ok=missing_ok)
 

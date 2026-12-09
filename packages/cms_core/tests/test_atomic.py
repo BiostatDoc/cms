@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from cms_core.atomic import UNRESTORED_NOTE_PREFIX, write_files_atomically
+from cms_core.atomic import STAGING_SUFFIX, UNRESTORED_NOTE_PREFIX, write_files_atomically
 from failures import (
     fail_replace_number,
     fail_restores_named,
@@ -66,7 +66,7 @@ def test_write_files_atomically(
         for path in contents:
             path.write_text("old", encoding="utf-8")
     if extra == "stale-staging":
-        (tmp_path / "a.txt.tmp").write_text("stale", encoding="utf-8")
+        (tmp_path / f"a.txt{STAGING_SUFFIX}").write_text("stale", encoding="utf-8")
     if failure == "first-write":
         fail_writes_named(monkeypatch, "a.txt")
     if failure == "second-write":
@@ -93,7 +93,10 @@ def test_write_files_atomically(
     for name in stuck_names:
         expected[tmp_path / name] = f"new {name}"
     if extra == "staging-cleanup-fails":
-        expected = {tmp_path / "a.txt.tmp": "new a.txt", tmp_path / "b.txt.tmp": "partial"}
+        expected = {
+            tmp_path / f"a.txt{STAGING_SUFFIX}": "new a.txt",
+            tmp_path / f"b.txt{STAGING_SUFFIX}": "partial",
+        }
 
     # when
     with expectation as raised:
