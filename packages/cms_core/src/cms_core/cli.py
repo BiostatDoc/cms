@@ -49,14 +49,21 @@ def summarize(findings: list[Finding]) -> str:
     )
 
 
+def _require_directory_ancestors(folder: Path) -> None:
+    for candidate in [folder, *folder.parents]:
+        if candidate.exists():
+            if not candidate.is_dir():
+                typer.echo(f"{candidate} is not a directory", err=True)
+                raise typer.Exit(EXIT_BAD_INPUT)
+            return
+
+
 @schema_app.command("export")
 def schema_export(
     out_dir: Path,
     force: Annotated[bool, typer.Option("--force")] = False,
 ) -> None:
-    if out_dir.exists() and not out_dir.is_dir():
-        typer.echo(f"{out_dir} is not a directory", err=True)
-        raise typer.Exit(EXIT_BAD_INPUT)
+    _require_directory_ancestors(out_dir)
     targets = schema_paths(out_dir)
     for path in targets:
         if path.is_dir():
@@ -81,6 +88,8 @@ def merge_command(
     if out is not None and out.is_dir():
         typer.echo(f"{out} is a directory; give --out a file path", err=True)
         raise typer.Exit(EXIT_BAD_INPUT)
+    if out is not None:
+        _require_directory_ancestors(out.parent)
     if out is not None and out.exists() and not force:
         typer.echo(f"{out} already exists; use --force to overwrite it", err=True)
         raise typer.Exit(EXIT_BAD_INPUT)
