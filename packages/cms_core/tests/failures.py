@@ -26,7 +26,7 @@ def fail_replace_number(
         if len(calls) == number:
             if interrupt:
                 raise KeyboardInterrupt
-            raise PermissionError(13, "Permission denied", str(self))
+            raise PermissionError(13, "Permission denied", str(self), None, str(target))
         return real_replace(self, target)
 
     monkeypatch.setattr(Path, "replace", replace)
@@ -48,6 +48,17 @@ def fail_unlinks_named(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
 
     def unlink(self: Path, missing_ok: bool = False) -> None:
         if self.name == name:
+            raise PermissionError(13, "Permission denied", str(self))
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+
+
+def fail_staging_unlinks(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_unlink = Path.unlink
+
+    def unlink(self: Path, missing_ok: bool = False) -> None:
+        if self.suffix == ".tmp":
             raise PermissionError(13, "Permission denied", str(self))
         real_unlink(self, missing_ok=missing_ok)
 
