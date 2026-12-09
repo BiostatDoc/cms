@@ -209,6 +209,7 @@ Validation rules (enforced by the models):
   `min == max`.
 - Every LO has at least one assessment (the linter reports a gap; the model allows it so a
   draft can be saved).
+- A rubric needs at least one criterion. An LO may have zero rubrics.
 
 ### 5.2 Instructor section overlay
 
@@ -247,7 +248,7 @@ to the linter, syllabus generator, package builder and drift audit.
 
 | Rule | Checks | Severity |
 |---|---|---|
-| Completeness | Every core LO, locked material, locked assessment and rubric appears in the plan exactly once | error |
+| Completeness | Every core LO, locked material and locked assessment appears in the plan exactly once; a core rubric that no planned assessment uses is a warning | error |
 | Placement | Each core item sits inside its `earliest_week`/`latest_week` window and after its `after` items | error |
 | Cross-course | `cross_course_rules` items are scheduled by `by_week`; rules from related courses are checked too | error |
 | LO coverage | Every LO has at least one assessment with a rubric | warning |

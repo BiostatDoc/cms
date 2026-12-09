@@ -57,5 +57,25 @@ def _uncovered(plan: SectionPlan, core: CorePackage) -> list[Finding]:
     ]
 
 
+def _unused_rubrics(plan: SectionPlan, core: CorePackage) -> list[Finding]:
+    used = {item.rubric for _, item in plan.all_items()}
+    return [
+        Finding(
+            rule=RULE,
+            severity=Severity.WARNING,
+            item_id=rubric.id,
+            message=f"rubric {rubric.id} ({rubric.title}) "
+            "is not used by any assessment in the section plan",
+        )
+        for rubric in core.rubrics
+        if rubric.id not in used
+    ]
+
+
 def check_completeness(plan: SectionPlan, core: CorePackage) -> list[Finding]:
-    return [*_missing(plan, core), *_duplicated(plan, core), *_uncovered(plan, core)]
+    return [
+        *_missing(plan, core),
+        *_duplicated(plan, core),
+        *_uncovered(plan, core),
+        *_unused_rubrics(plan, core),
+    ]
