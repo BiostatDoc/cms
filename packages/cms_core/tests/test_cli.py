@@ -32,6 +32,13 @@ BOTH_SCHEMAS = [CORE_SCHEMA, OVERLAY_SCHEMA]
         pytest.param("folder", BOTH_SCHEMAS, ["--force"], 0, [], id="force-overwrites"),
         pytest.param("file", [], [], 2, ["is not a directory"], id="out-dir-is-a-file"),
         pytest.param("file", [], ["--force"], 2, ["is not a directory"], id="out-dir-file-force"),
+        pytest.param("parent-file", [], [], 2, ["is not a directory"], id="parent-is-a-file"),
+        pytest.param(
+            "parent-file", [], ["--force"], 2, ["is not a directory"], id="parent-is-a-file-force"
+        ),
+        pytest.param(
+            "grandparent-file", [], [], 2, ["is not a directory"], id="grandparent-is-a-file"
+        ),
         pytest.param("schema-dir", [], [], 2, ["is a directory"], id="schema-path-is-a-directory"),
         pytest.param(
             "schema-dir", [], ["--force"], 2, ["is a directory"], id="schema-path-directory-force"
@@ -53,6 +60,11 @@ def test_schema_export(
     out_dir = tmp_path / "schemas"
     if layout == "file":
         out_dir.write_text("keep", encoding="utf-8")
+    if layout in ("parent-file", "grandparent-file"):
+        out_dir.parent.joinpath("blocker").write_text("keep", encoding="utf-8")
+        out_dir = out_dir.parent / "blocker" / "sub"
+    if layout == "grandparent-file":
+        out_dir = out_dir / "deeper"
     if layout in ("folder", "schema-dir", "overlay-dir"):
         out_dir.mkdir()
     if layout == "schema-dir":
@@ -81,6 +93,10 @@ def test_schema_export(
         assert result.stderr != ""
     if layout == "file":
         assert out_dir.read_text(encoding="utf-8") == "keep"
+    if layout in ("parent-file", "grandparent-file"):
+        blocker = tmp_path / "blocker"
+        assert blocker.read_text(encoding="utf-8") == "keep"
+        assert f"{blocker} is not a directory" in result.stderr
     if layout == "schema-dir":
         assert sorted(path.name for path in out_dir.iterdir()) == [CORE_SCHEMA]
     if layout == "overlay-dir":
@@ -109,6 +125,9 @@ def wrong_version_overlay(tmp_path: Path) -> str:
         pytest.param("valid", "new", ["--force"], 0, id="force-without-existing-out-file"),
         pytest.param("valid", "directory", [], 2, id="out-is-a-directory"),
         pytest.param("valid", "directory", ["--force"], 2, id="out-is-a-directory-with-force"),
+        pytest.param("valid", "grandparent-file", [], 2, id="out-grandparent-is-a-file"),
+        pytest.param("valid", "parent-file", [], 2, id="out-parent-is-a-file"),
+        pytest.param("valid", "parent-file", ["--force"], 2, id="out-parent-is-a-file-with-force"),
     ],
 )
 def test_merge(
@@ -131,6 +150,13 @@ def test_merge(
         out.write_text("keep: me", encoding="utf-8")
     if out_kind == "directory":
         out.mkdir(parents=True)
+    blocker = tmp_path / "new" / "folder"
+    if out_kind == "parent-file":
+        blocker.parent.mkdir()
+        blocker.write_text("keep", encoding="utf-8")
+    if out_kind == "grandparent-file":
+        blocker = tmp_path / "new"
+        blocker.write_text("keep", encoding="utf-8")
 
     # when
     printed = RUNNER.invoke(app, arguments)
@@ -140,7 +166,7 @@ def test_merge(
     succeeded = expected_exit == 0
     assert printed.exit_code == (0 if overlay_kind == "valid" else 2)
     assert written.exit_code == expected_exit
-    assert out.exists() is (succeeded or out_kind != "new")
+    assert out.exists() is (succeeded or out_kind in ("file", "directory"))
     assert written.stdout == ""
     assert bool(written.stderr) is not succeeded
     if succeeded:
@@ -152,6 +178,9 @@ def test_merge(
         assert "--force" in written.stderr
     if out_kind == "directory":
         assert "is a directory" in written.stderr
+    if out_kind in ("parent-file", "grandparent-file"):
+        assert blocker.read_text(encoding="utf-8") == "keep"
+        assert f"{blocker} is not a directory" in written.stderr
 
 
 @pytest.mark.parametrize(
