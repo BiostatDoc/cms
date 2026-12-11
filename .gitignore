@@ -12,3 +12,4 @@ dist/
 build/
 _site/
 .quarto/
+documents/*.html
