@@ -6,8 +6,8 @@ What the Curriculum Management System (CMS) must do, for the Arnold School of Pu
 This file records the requirements. [ImplementationPlan.md](ImplementationPlan.md) records how we
 build them. Keep both in step (see section 9).
 
-- Origin: rebuilt from the original request, `old-cms/Specification.docx`, and the table layout in
-  `old-cms/background/PromptDB.xlsx`. Both are kept outside the repo.
+- Origin: rebuilt from the original request, `Specification.docx`, and the table layout in
+  `background/PromptDB.xlsx`. Both are kept outside the repo, in `c:/Users/James/codespec/old-cms`.
 - Requirement ids (`R-xx`) are stable. Never renumber or reuse one. Retire a requirement by
   marking it *Dropped*.
 
